@@ -90,9 +90,9 @@ def write_srt(cues: list[dict[str, float | str]], output_path: str | Path) -> Pa
             raise ValueError(f"Caption {index} overlaps or has invalid timing.")
         previous_end = end
         blocks.append(
-            f"{index}\\n{_format_srt_time(start)} --> {_format_srt_time(end)}\\n{text}"
+            f"{index}\n{_format_srt_time(start)} --> {_format_srt_time(end)}\n{text}"
         )
-    output.write_text("\\n\\n".join(blocks) + ("\\n" if blocks else ""), encoding="utf-8")
+    output.write_text("\n\n".join(blocks) + ("\n" if blocks else ""), encoding="utf-8")
     return output
 
 
@@ -153,7 +153,7 @@ def transcribe_audio_to_srt(
     }
     metadata_path = srt_path.with_suffix(".alignment.json")
     metadata_path.write_text(
-        json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     metadata["metadata_json"] = str(metadata_path.resolve())
