@@ -69,7 +69,10 @@ def generate_viseme_cues(
     return payload
 
 
-def apply_viseme_cues(\n    storyboard: dict[str, Any], payload: dict[str, Any],\n    speaker_timings: list[dict[str, Any]] | None = None,\n) -> int:
+def apply_viseme_cues(
+    storyboard: dict[str, Any], payload: dict[str, Any],
+    speaker_timings: list[dict[str, Any]] | None = None,
+) -> int:
     """Turn absolute Rhubarb cue times into scene-local mouth sprite keyframes."""
     cues = payload.get("mouthCues", [])
     applied = 0
