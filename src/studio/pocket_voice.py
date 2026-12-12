@@ -62,7 +62,8 @@ def render_pocket_dialogue(
         samples = audio.detach().cpu().numpy().astype(np.float32)
         speech_duration = len(samples) / model.sample_rate
         timings.append({
-            "speaker": role, "start": round(cursor, 4),\n            "end": round(cursor + speech_duration, 4), "text": segment["text"],
+            "speaker": role, "start": round(cursor, 4),
+            "end": round(cursor + speech_duration, 4), "text": segment["text"],
         })
         audio_parts.append(samples)
         cursor += speech_duration
