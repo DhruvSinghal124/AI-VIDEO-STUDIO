@@ -237,3 +237,7 @@ The command extracts evenly spaced frames, sends them to the local Ollama vision
 ### Emotion-driven character acting
 
 Topic-generated characters now use reusable facial expression sprites (neutral, warm, sad, suspense, excited, angry and comedic) and emotion-specific two-bone IK arm gesture poses. The emotion assigned to each dialogue segment selects the matching face and gesture in its scene. This is a lightweight procedural 2D acting layer; it is not a deformable 3D rig or a substitute for reviewing acting and continuity in the rendered video.
+
+### Hindi lip-sync validation
+
+The production pipeline now keeps Whisper's recognized word timings and compares them with Rhubarb mouth-cue intervals and the intended dialogue. Each render writes a `.lipsync_qa.json` report with speech-timeline coverage, script/transcript similarity, viseme timeline integrity, mouth activity during long pauses, speaker-turn coverage and warnings. The report is also included in the project delivery ZIP. These are heuristic diagnostics, not visual ground truth: Whisper is not forced alignment and Rhubarb's phonetic mode is not a Hindi-specific phoneme oracle. Watch the final MP4 with sound and review the Hindi transcript before publishing.
