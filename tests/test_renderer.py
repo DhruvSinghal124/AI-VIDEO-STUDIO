@@ -62,3 +62,22 @@ def test_audio_filter_handles_voice_only_and_music_only():
 def test_audio_filter_rejects_invalid_mix_settings():
     with pytest.raises(ValueError, match="music_volume"):
         _audio_filter_complex(True, True, {"music_volume": 1.5})
+
+def test_audio_mix_ducks_music_under_normalized_voice():
+    graph = _audio_filter_complex(True, True, {"music_volume": 0.2})
+    assert "loudnorm=I=-16" in graph
+    assert "sidechaincompress" in graph
+    assert "alimiter=limit=0.95" in graph
+
+
+def test_audio_filter_handles_voice_only_and_music_only():
+    voice_graph = _audio_filter_complex(True, False, {})
+    music_graph = _audio_filter_complex(False, True, {})
+    assert "loudnorm=I=-16" in voice_graph
+    assert "sidechaincompress" not in voice_graph
+    assert "loudnorm=I=-20" in music_graph
+
+
+def test_audio_filter_rejects_invalid_mix_settings():
+    with pytest.raises(ValueError, match="music_volume"):
+        _audio_filter_complex(True, True, {"music_volume": 1.5})
