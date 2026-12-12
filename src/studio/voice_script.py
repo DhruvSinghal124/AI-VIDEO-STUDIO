@@ -13,7 +13,10 @@ from pathlib import Path
 from typing import Any
 
 from .media import require_tool
-from .pronunciation import apply_pronunciation_lexicon, validate_pronunciation_lexicon
+from .pronunciation import (
+    apply_pronunciation_lexicon,
+    validate_pronunciation_lexicon,
+)
 
 
 def load_voice_config(path: str | Path) -> dict[str, Any]:
@@ -28,7 +31,9 @@ def load_voice_config(path: str | Path) -> dict[str, Any]:
     for name, emotion in config["emotions"].items():
         if not isinstance(emotion, dict) or "rate" not in emotion or "pitch" not in emotion:
             raise ValueError(f"Emotion {name!r} must define rate and pitch.")
-    config["pronunciation"] = validate_pronunciation_lexicon(config.get("pronunciation", {}))
+    config["pronunciation"] = validate_pronunciation_lexicon(
+        config.get("pronunciation", {})
+    )
     return config
 
 
