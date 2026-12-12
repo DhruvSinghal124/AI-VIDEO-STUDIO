@@ -45,3 +45,10 @@ def test_unsupported_object_fails():
     story["scenes"][0]["objects"][0]["type"] = "video_magic"
     with pytest.raises(StoryboardError):
         validate_storyboard(story)
+
+
+def test_image_requires_path():
+    story = valid_story()
+    story["scenes"][0]["objects"][0] = {"type": "image"}
+    with pytest.raises(StoryboardError):
+        validate_storyboard(story)
