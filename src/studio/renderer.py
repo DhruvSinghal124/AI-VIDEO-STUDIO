@@ -161,14 +161,16 @@ def _draw_image_layer(canvas: Image.Image, obj: dict[str, Any], state: dict[str,
 def _audio_filter_complex(
     has_narration: bool,
     has_music: bool,
+    has_sfx: bool,
     settings: dict[str, Any],
 ) -> str:
     """Build a voice-forward mix with loudness normalization and music ducking."""
     music_volume = float(settings.get("music_volume", 0.16))
+    sfx_volume = float(settings.get("sfx_volume", 0.65))
     voice_target = float(settings.get("voice_target_lufs", -16))
     if not math.isfinite(music_volume) or not 0 <= music_volume <= 1:
         raise ValueError("music_volume must be between 0 and 1.")
-    if not math.isfinite(voice_target) or not -23 <= voice_target <= -12:
+    if not math.isfinite(sfx_volume) or not 0 <= sfx_volume <= 1:\n        raise ValueError("sfx_volume must be between 0 and 1.")\n    if not math.isfinite(voice_target) or not -23 <= voice_target <= -12:
         raise ValueError("voice_target_lufs must be between -23 and -12 LUFS.")
 
     if has_narration and has_music:
@@ -258,7 +260,7 @@ def render_storyboard(
             command += [
                 "-map", "0:v:0",
                 "-filter_complex",
-                _audio_filter_complex(bool(narration), bool(music_path), settings),
+                _audio_filter_complex(bool(narration), bool(music_path), bool(sfx_path), settings),
                 "-map", "[aout]", "-shortest",
             ]
         command += [
