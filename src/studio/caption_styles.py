@@ -82,8 +82,16 @@ def draw_caption(
         base_size = int(base_size * 1.12)
     font = _font(base_size, font_path)
     draw = ImageDraw.Draw(canvas, "RGBA")
-    margin = int(settings.get("caption_safe_margin", max(36, width * 0.07)))
-    max_width = max(80, width - margin * 2 - 36)
+    if settings.get("platform_safe_zone", False):
+        margin_x = int(settings.get("caption_safe_margin_x", width * 0.06))
+        margin_y = int(settings.get(
+            "caption_safe_margin_y",
+            height * (0.14 if position == "top" else 0.35 if position == "bottom" else 0.06),
+        ))
+    else:
+        margin_x = int(settings.get("caption_safe_margin", max(36, width * 0.07)))
+        margin_y = int(settings.get("caption_safe_margin", max(36, width * 0.07)))
+    max_width = max(80, width - margin_x * 2 - 36)
     lines = _wrap(draw, text, font, max_width, int(settings.get("caption_max_lines", 2)))
     line_gap = max(5, base_size // 7)
     boxes = [draw.textbbox((0, 0), line, font=font, stroke_width=1) for line in lines]
@@ -92,16 +100,16 @@ def draw_caption(
     text_height = sum(line_heights) + line_gap * (len(lines) - 1)
     pad_x = max(14, base_size // 2)
     pad_y = max(10, base_size // 3)
-    panel_w = min(width - 2 * margin, text_width + 2 * pad_x)
+    panel_w = min(width - 2 * margin_x, text_width + 2 * pad_x)
     panel_h = text_height + 2 * pad_y
 
     if position == "top":
-        panel_y = margin
+        panel_y = margin_y
     elif position == "center":
         panel_y = (height - panel_h) // 2
     else:
-        panel_y = height - margin - panel_h
-    panel_x = (width - panel_w) // 2
+        panel_y = height - margin_y - panel_h
+    panel_x = max(margin_x, (width - panel_w) // 2)
     text_color = settings.get("caption_color", "#ffffff")
     accent = settings.get("caption_accent", "#ffd43b")
     stroke_color = "#101010"

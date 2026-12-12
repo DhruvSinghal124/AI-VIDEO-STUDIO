@@ -77,11 +77,14 @@ def render_dialogue(
     config = load_voice_config(config_path)
     validate_dialogue(script, config)
     ffmpeg = require_tool("ffmpeg")
+    ffprobe = require_tool("ffprobe")
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    async def generate(parts_dir: Path) -> list[Path]:
+    async def generate(parts_dir: Path) -> tuple[list[Path], list[dict[str, Any]]]:
         rendered: list[Path] = []
+        timings: list[dict[str, Any]] = []
+        cursor = 0.0
         for index, segment in enumerate(script["segments"], start=1):
             speaker = config["speakers"][segment.get("speaker", "narrator")]
             emotion = config["emotions"][segment.get("emotion", "neutral")]
@@ -93,6 +96,22 @@ def render_dialogue(
                 spoken_text, speaker["voice"], emotion["rate"], emotion["pitch"], part
             )
             rendered.append(part)
+            probe = await asyncio.create_subprocess_exec(
+                ffprobe, "-v", "error", "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1", str(part),
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+            probe_stdout, probe_stderr = await probe.communicate()
+            if probe.returncode:
+                raise RuntimeError(probe_stderr.decode("utf-8", errors="replace")
+                                   or "Could not inspect generated speech duration.")
+            speech_duration = float(probe_stdout.decode("utf-8").strip())
+            timings.append({
+                "speaker": segment.get("speaker", "narrator"),
+                "start": round(cursor, 4), "end": round(cursor + speech_duration, 4),
+                "text": segment["text"],
+            })
+            cursor += speech_duration
             pause_ms = segment.get("pause_after_ms", 0)
             if pause_ms:
                 silence = parts_dir / f"pause_{index:03d}.mp3"
@@ -111,11 +130,12 @@ def render_dialogue(
                 if process.returncode:
                     raise RuntimeError(stderr.decode("utf-8", errors="replace"))
                 rendered.append(silence)
-        return rendered
+                cursor += pause_ms / 1000
+        return rendered, timings
 
     with tempfile.TemporaryDirectory(prefix="aivs-voice-") as temp:
         work = Path(temp)
-        parts = asyncio.run(generate(work))
+        parts, timings = asyncio.run(generate(work))
         concat = work / "concat.txt"
         concat.write_text(
             "".join(f"file '{part.as_posix()}'\n" for part in parts),
@@ -129,6 +149,9 @@ def render_dialogue(
         result = subprocess.run(command, check=False, capture_output=True, text=True)
         if result.returncode:
             raise RuntimeError(result.stderr.strip() or "FFmpeg dialogue concatenation failed")
+        output.with_suffix(".timings.json").write_text(
+            json.dumps({"segments": timings}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
     return output
 
 

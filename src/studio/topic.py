@@ -17,6 +17,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 from .character_assets import create_character_assets
+from .rig import solve_two_bone_ik
 from .storyboard import validate_storyboard
 from .style_registry import get_style
 
@@ -122,29 +123,60 @@ def _validate_plan(plan: dict[str, Any]) -> None:
         raise ValueError("Topic plan thumbnail_text must be a non-empty string.")
 
 
-def _thumbnail(path: Path, text: str, accent: str) -> None:
-    image = Image.new("RGB", (1280, 720), "#101827")
+def _thumbnail(path: Path, text: str, accent: str, character_path: str | None = None) -> None:
+    """Compose a high-contrast 16:9 thumbnail with a reusable character cut-out."""
+    width, height = 1280, 720
+    image = Image.new("RGB", (width, height))
+    pixels = image.load()
+    top = (13, 22, 39)
+    bottom = (34, 25, 55)
+    for y in range(height):
+        blend = y / max(1, height - 1)
+        color = tuple(round(top[i] * (1 - blend) + bottom[i] * blend) for i in range(3))
+        for x in range(width):
+            pixels[x, y] = color
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((70, 70, 1210, 650), radius=38, outline=accent, width=8)
-    font_path = next((p for p in (
-        "C:/Windows/Fonts/Nirmala.ttf", "C:/Windows/Fonts/mangal.ttf", "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    ) if Path(p).is_file()), None)
+    draw.ellipse((770, -250, 1450, 650), fill="#202D4A", outline=accent, width=12)
+    draw.rounded_rectangle((58, 58, 1222, 662), radius=38, outline=accent, width=7)
+    draw.rounded_rectangle((105, 105, 430, 158), radius=18, fill=accent)
+    tag_font = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", 24) if Path("C:/Windows/Fonts/arial.ttf").is_file() else ImageFont.load_default()
+    draw.text((125, 118), "AIVS  /  ORIGINAL SHORT", fill="#101827", font=tag_font)
+    font_path = next((candidate for candidate in (
+        "C:/Windows/Fonts/Nirmala.ttf", "C:/Windows/Fonts/mangal.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ) if Path(candidate).is_file()), None)
     font = ImageFont.truetype(font_path, 82) if font_path else ImageFont.load_default()
-    words = text[:48]
+    words = text.strip()[:48].split()
+    lines, current = [], ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if len(candidate) > 15 and current:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
     try:
-        draw.multiline_text(
-            (140, 270), words, fill="#FFFFFF", font=font, spacing=18,
-            stroke_width=2, stroke_fill="#101827",
-        )
+        draw.multiline_text((112, 250), "\n".join(lines[:3]), fill="#FFFFFF", font=font,
+                            spacing=20, stroke_width=3, stroke_fill="#101827")
     except UnicodeEncodeError:
-        draw.multiline_text(
-            (140, 270), "YOUR NEXT SHORT", fill="#FFFFFF",
-            font=ImageFont.load_default(),
-        )
-    image.save(path, quality=92)
+        draw.multiline_text((112, 250), "A STORY YOU DID NOT EXPECT", fill="#FFFFFF",
+                            font=ImageFont.load_default(), spacing=16)
+    if character_path and Path(character_path).is_file():
+        character = Image.open(character_path).convert("RGBA")
+        character.thumbnail((410, 570), Image.Resampling.LANCZOS)
+        image_rgba = image.convert("RGBA")
+        image_rgba.alpha_composite(character, (790, 105))
+        image = image_rgba.convert("RGB")
+    image.save(path, quality=94)
 
 
-def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = "suspense") -> dict[str, str]:
+def build_assets(
+    plan: dict[str, Any], project_dir: str | Path, *, style: str = "suspense",
+    comfyui_url: str | None = None, comfyui_checkpoint: str | None = None,
+) -> dict[str, str]:
     """Write validated dialogue, storyboard, metadata pack and a simple thumbnail concept."""
     _validate_plan(plan)
     root = Path(project_dir)
@@ -161,6 +193,22 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
     roles = sorted({str(segment.get("speaker", "narrator")) for segment in plan["segments"]})
     characters = {role: create_character_assets(asset_root, role) for role in roles}
     segments = plan["segments"]
+    scene_backgrounds: dict[int, str] = {}
+    if comfyui_url:
+        from .comfyui import generate_scene_background
+        background_root = root / "assets" / "backgrounds"
+        for scene_index, scene in enumerate(scenes):
+            scene_prompt = (
+                f"Vertical 9:16 background environment for an original {visual_style['label']} short, "
+                f"scene: {scene['text']}. {visual_style['label']} art direction, cinematic composition, "
+                "rich environmental detail, clean negative space for subtitles, no people, no characters, "
+                "no text, no letters, no logos, coherent color palette."
+            )
+            generated = generate_scene_background(
+                scene_prompt, background_root / f"scene_{scene_index + 1:02d}.png",
+                base_url=comfyui_url, checkpoint=comfyui_checkpoint, seed=20261212 + scene_index,
+            )
+            scene_backgrounds[scene_index] = str(generated.resolve())
     for index, scene in enumerate(scenes):
         start, end = index * scene_duration, (index + 1) * scene_duration
         background = visual_style["backgrounds"][index % len(visual_style["backgrounds"])]
@@ -168,23 +216,50 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
         text = str(scene["text"]).strip()[:90]
         speaker = str(segments[min(index, len(segments) - 1)].get("speaker", "narrator"))
         character = characters.get(speaker, characters[roles[0]])
-        character_objects = [
+        character_objects = []
+        # Two-bone IK is solved at authored gesture poses and sampled into renderer keyframes.
+        for side, shoulder, targets, bend in (
+            ("left", (292.0, 755.0), ((225.0, 835.0), (235.0, 690.0), (225.0, 835.0)), 1),
+            ("right", (428.0, 755.0), ((495.0, 835.0), (485.0, 690.0), (495.0, 835.0)), -1),
+        ):
+            upper_frames, lower_frames = [], []
+            for pose_t, target in zip((0.0, 0.5, 1.0), targets):
+                solved = solve_two_bone_ik(shoulder, target, 76.0, 76.0, bend=bend)
+                upper_frames.append({"t": pose_t, "rotation": solved["shoulder_degrees"],
+                                     "ease": "ease_in_out"})
+                lower_frames.append({"t": pose_t, "rotation": solved["elbow_degrees"],
+                                     "ease": "ease_in_out"})
+            upper_id = f"{speaker}_{side}_upper"
+            character_objects.extend([
+                {"type": "image", "id": upper_id, "path": character[f"{side}_upper"],
+                 "x": shoulder[0] - 12, "y": shoulder[1] - 14, "w": 88, "h": 28,
+                 "fit": "contain", "pivot": [12, 14], "keyframes": upper_frames},
+                {"type": "image", "id": f"{speaker}_{side}_forearm",
+                 "parent": upper_id, "path": character[f"{side}_forearm"],
+                 "x": 88, "y": 14, "w": 88, "h": 28, "fit": "contain",
+                 "pivot": [12, 14], "keyframes": lower_frames},
+            ])
+        character_objects.extend([
             {"type": "image", "id": f"{speaker}_body", "path": character["body"],
              "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",
              "keyframes": [{"t": 0, "y": 570}, {"t": 0.5, "y": 560, "ease": "ease_in_out"}, {"t": 1, "y": 570}]},
-            {"type": "image", "id": f"{speaker}_left_arm", "path": character["left_arm"],
-             "x": 188, "y": 735, "w": 90, "h": 210, "fit": "contain", "pivot": [52, 30],
-             "rotation": -8, "keyframes": [{"t": 0, "rotation": -8}, {"t": 0.5, "rotation": 24, "ease": "ease_in_out"}, {"t": 1, "rotation": -8}]},
-            {"type": "image", "id": f"{speaker}_right_arm", "path": character["right_arm"],
-             "x": 422, "y": 735, "w": 90, "h": 210, "fit": "contain", "pivot": [52, 30],
-             "rotation": 8, "keyframes": [{"t": 0, "rotation": 8}, {"t": 0.5, "rotation": -22, "ease": "ease_in_out"}, {"t": 1, "rotation": 8}]},
-            {"type": "image", "path": character["mouth_open"], "x": 230, "y": 570, "w": 260, "h": 555,
-             "fit": "contain", "opacity": 0,
-             "keyframes": [{"t": 0, "opacity": 0}, {"t": 0.12, "opacity": 255}, {"t": 0.22, "opacity": 0}, {"t": 0.34, "opacity": 255}, {"t": 0.46, "opacity": 0}, {"t": 0.58, "opacity": 255}, {"t": 0.70, "opacity": 0}, {"t": 0.82, "opacity": 255}, {"t": 1, "opacity": 0}]},
-        ]
+            {"type": "image", "id": f"{speaker}_blink", "path": character["blink"],
+             "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",
+             "keyframes": [{"t": 0, "opacity": 0}, {"t": 0.16, "opacity": 255},
+                           {"t": 0.19, "opacity": 0}, {"t": 0.73, "opacity": 255},
+                           {"t": 0.76, "opacity": 0}, {"t": 1, "opacity": 0}]},
+            {"type": "image", "id": f"{speaker}_mouth", "path": character["visemes"]["X"],
+             "viseme_paths": character["visemes"], "speaker": speaker, "x": 230, "y": 570, "w": 260, "h": 555,
+             "fit": "contain", "keyframes": [{"t": 0, "path": character["visemes"]["X"]}]},
+        ])
         rendered_scenes.append({
             "start": round(start, 3), "end": round(end, 3), "background": scene.get("background", background),
             "objects": [
+                *([{"type": "image", "path": scene_backgrounds[index], "x": 0, "y": 0,
+                    "w": 720, "h": 1280, "fit": "cover",
+                    "keyframes": [{"t": 0, "x": 0, "y": 0, "w": 720, "h": 1280},
+                                  {"t": 1, "x": -18, "y": -32, "w": 756, "h": 1344,
+                                   "ease": "ease_in_out"}]}] if index in scene_backgrounds else []),
                 {"type": "rect", "x": 54, "y": 300, "w": 612, "h": 5, "fill": accent,
                  "keyframes": [{"t": 0, "w": 0}, {"t": 1, "w": 612, "ease": "ease_out"}]},
                 *character_objects,
@@ -206,6 +281,7 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
         "width": width, "height": height, "fps": fps, "crf": 20,
         "caption_style": visual_style["caption_style"], "caption_position": "bottom",
         "sfx_events": sfx_events, "sfx_volume": 0.45,
+        "platform_safe_zone": True,
     }, "scenes": rendered_scenes}
     validate_storyboard(storyboard)
     dialogue = {"title": plan["title"], "language": "hi-IN", "segments": plan["segments"]}
@@ -225,7 +301,8 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
     metadata_path = root / "upload_pack.json"
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     thumb_path = root / "thumbnail_concept.jpg"
-    _thumbnail(thumb_path, str(plan["thumbnail_text"]), visual_style["accent"])
+    _thumbnail(thumb_path, str(plan["thumbnail_text"]), visual_style["accent"],
+               characters[roles[0]]["body"])
     plan_path = root / "topic_plan.json"
     plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"storyboard": str(storyboard_path), "dialogue": str(dialogue_path),
@@ -244,6 +321,8 @@ def package_delivery(project_dir: str | Path, video_path: str | Path, result: di
         "captions.vtt": Path(result.get("captions_vtt", "")),
         "voice.mp3": Path(result.get("voice", "")),
         "sound_effects.wav": Path(result.get("sound_effects") or ""),
+        "lip_sync.json": Path((result.get("lip_sync") or {}).get("file") or ""),
+        "speaker_timings.json": Path(result.get("speaker_timings") or ""),
         "technical_qc.json": Path(result.get("qc_report", "")),
         "upload_pack.json": root / "upload_pack.json",
         "thumbnail_concept.jpg": root / "thumbnail_concept.jpg",

@@ -48,22 +48,52 @@ def create_character_assets(output_dir: str | Path, character: str = "narrator")
     _save_part(path, (300, 640), body)
     paths["body"] = str(path.resolve())
 
-    for side, x0 in (("left_arm", 8), ("right_arm", 8)):
-        arm_path = root / f"{side}.png"
-        def arm(d: ImageDraw.ImageDraw) -> None:
-            d.rounded_rectangle((25, 18, 78, 205), radius=26, fill=p["shirt"], outline="#17202B", width=7)
-            d.ellipse((23, 180, 80, 238), fill=p["skin"], outline="#17202B", width=6)
-        _save_part(arm_path, (105, 250), arm)
-        paths[side] = str(arm_path.resolve())
+    for side in ("left", "right"):
+        for segment in ("upper", "forearm"):
+            key = f"{side}_{segment}"
+            limb_path = root / f"{key}.png"
+            def limb(d: ImageDraw.ImageDraw, segment_name=segment) -> None:
+                d.rounded_rectangle((10, 4, 94, 24), radius=10, fill=p["shirt"],
+                                    outline="#17202B", width=3)
+                if segment_name == "forearm":
+                    d.ellipse((82, 0, 108, 28), fill=p["skin"], outline="#17202B", width=3)
+            _save_part(limb_path, (112, 32), limb)
+            paths[key] = str(limb_path.resolve())
 
-    for expression, mouth_box in (("mouth_closed", (137, 143, 166, 151)), ("mouth_open", (132, 137, 172, 168))):
-        mouth_path = root / f"{expression}.png"
-        def mouth(d: ImageDraw.ImageDraw, box=mouth_box, opened=expression == "mouth_open") -> None:
-            if opened:
-                d.ellipse(box, fill="#5C2025", outline="#321619", width=3)
+    viseme_shapes = {
+        "X": ("line", (137, 148, 166, 148)),
+        "A": ("line", (135, 148, 168, 148)),
+        "B": ("ellipse", (137, 144, 166, 152)),
+        "C": ("ellipse", (135, 140, 168, 160)),
+        "D": ("ellipse", (136, 134, 167, 170)),
+        "E": ("ellipse", (137, 141, 166, 158)),
+        "F": ("ellipse", (143, 140, 160, 158)),
+        "G": ("teeth", (136, 140, 168, 158)),
+        "H": ("tongue", (136, 139, 168, 160)),
+    }
+    paths["visemes"] = {}
+    for shape, (kind, box) in viseme_shapes.items():
+        mouth_path = root / f"mouth_{shape}.png"
+        def mouth(d: ImageDraw.ImageDraw, kind=kind, box=box) -> None:
+            if kind == "line":
+                d.line(box, fill="#54232A", width=5)
+            elif kind == "teeth":
+                d.ellipse(box, fill="#54232A", outline="#321619", width=3)
+                d.rounded_rectangle((139, 141, 165, 147), radius=2, fill="#FFF4E8")
+            elif kind == "tongue":
+                d.ellipse(box, fill="#54232A", outline="#321619", width=3)
+                d.arc((140, 147, 164, 165), 180, 350, fill="#F08A91", width=4)
             else:
-                d.line((box[0], box[1], box[2], box[3]), fill="#5C2025", width=5)
+                d.ellipse(box, fill="#54232A", outline="#321619", width=3)
         _save_part(mouth_path, (300, 640), mouth)
-        paths[expression] = str(mouth_path.resolve())
+        paths["visemes"][shape] = str(mouth_path.resolve())
+    blink_path = root / "blink.png"
+    def blink(d: ImageDraw.ImageDraw) -> None:
+        d.arc((110, 96, 132, 119), 10, 170, fill="#30251F", width=6)
+        d.arc((168, 96, 190, 119), 10, 170, fill="#30251F", width=6)
+    _save_part(blink_path, (300, 640), blink)
+    paths["blink"] = str(blink_path.resolve())
+    paths["mouth_closed"] = paths["visemes"]["X"]
+    paths["mouth_open"] = paths["visemes"]["D"]
     paths["role"] = character
     return paths

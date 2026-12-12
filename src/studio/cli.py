@@ -88,6 +88,7 @@ def main() -> None:
     produce.add_argument("--model", default="small", choices=["tiny", "base", "small", "medium"])
     produce.add_argument("--language", default="hi")
     produce.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
+    produce.add_argument("--tts-engine", default="edge", choices=["edge", "pocket-hindi"])
     produce.add_argument("--caption-style", choices=[
         "classic_box", "clean", "punch", "word_pop", "neon", "comic", "minimal", "terminal"
     ])
@@ -131,6 +132,9 @@ def main() -> None:
     auto.add_argument("--music")
     auto.add_argument("--font")
     auto.add_argument("--profiles", default="config/voice_profiles.json")
+    auto.add_argument("--tts-engine", default="edge", choices=["edge", "pocket-hindi"])
+    auto.add_argument("--comfyui-url", help="Optional local ComfyUI API URL (e.g. http://127.0.0.1:8188)")
+    auto.add_argument("--comfyui-checkpoint", help="Installed ComfyUI checkpoint name (prefer SD 1.5 for 4GB VRAM)")
 
     args = parser.parse_args()
     if args.command == "init":
@@ -174,7 +178,7 @@ def main() -> None:
             args.storyboard, args.dialogue, args.out,
             profiles_path=args.profiles, music_path=args.music, font_path=args.font,
             model_size=args.model, language=args.language, device=args.device,
-            caption_style=args.caption_style,
+            caption_style=args.caption_style, tts_engine=args.tts_engine,
         ))
     elif args.command == "auto":
         from .pipeline import produce_video
@@ -185,11 +189,13 @@ def main() -> None:
             args.topic, model=args.llm_model, language=args.language,
             audience=args.audience, tone=args.style, duration=args.duration,
         )
-        assets = build_assets(plan, project_dir, style=args.visual_style)
+        assets = build_assets(plan, project_dir, style=args.visual_style,
+                              comfyui_url=args.comfyui_url, comfyui_checkpoint=args.comfyui_checkpoint)
         result = produce_video(
             assets["storyboard"], assets["dialogue"], output,
             profiles_path=args.profiles, music_path=args.music, font_path=args.font,
             model_size=args.whisper_model, language="hi", device=args.device,
+            tts_engine=args.tts_engine,
         )
         delivery = package_delivery(project_dir, output, result)
         result.update({"project_dir": str(project_dir), "upload_pack": str(project_dir / "upload_pack.json"),

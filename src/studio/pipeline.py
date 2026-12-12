@@ -27,6 +27,7 @@ def produce_video(
     device: str = "cpu",
     caption_style: str | None = None,
     sound_effects: bool = True,
+    tts_engine: str = "edge",
 ) -> dict[str, Any]:
     """Generate dialogue audio, align captions, render MP4 and write a technical QC report."""
     output = Path(output_path)
@@ -47,7 +48,27 @@ def produce_video(
     vtt_path = output.with_suffix(".vtt")
     report_path = output.with_suffix(".qc.json")
 
-    render_dialogue(dialogue_path, voice_path, profiles_path)
+    if tts_engine == "edge":
+        render_dialogue(dialogue_path, voice_path, profiles_path)
+    elif tts_engine == "pocket-hindi":
+        from .pocket_voice import render_pocket_dialogue
+        render_pocket_dialogue(dialogue_path, voice_path, profiles_path)
+    else:
+        raise ValueError("tts_engine must be 'edge' or 'pocket-hindi'.")
+    dialogue = json.loads(Path(dialogue_path).read_text(encoding="utf-8"))
+    dialogue_text = " ".join(str(segment.get("text", "")) for segment in dialogue.get("segments", []))
+    from .lipsync import apply_viseme_cues, generate_viseme_cues
+    lipsync_path = output.with_suffix(".lipsync.json")
+    lipsync_payload = generate_viseme_cues(voice_path, dialogue_text, lipsync_path)
+    timings_path = voice_path.with_suffix(".timings.json")
+    speaker_timings = (
+        json.loads(timings_path.read_text(encoding="utf-8")).get("segments", [])
+        if timings_path.is_file() else None
+    )
+    lipsync_count = (
+        apply_viseme_cues(storyboard, lipsync_payload, speaker_timings)
+        if lipsync_payload else 0
+    )
     alignment = transcribe_audio_to_srt(
         voice_path,
         captions_path,
@@ -83,7 +104,12 @@ def produce_video(
     result = {
         "video": str(output),
         "voice": str(voice_path),
+        "speaker_timings": str(timings_path) if timings_path.is_file() else None,
         "sound_effects": str(sfx_path) if sfx_path else None,
+        "lip_sync": {"engine": "rhubarb-phonetic", "cue_count": lipsync_count,
+                     "file": str(lipsync_path) if lipsync_payload else None,
+                     "available": lipsync_payload is not None,
+                     "speaker_timing_count": len(speaker_timings or [])},
         "captions": str(captions_path),
         "captions_vtt": str(vtt_path),
         "alignment": alignment,

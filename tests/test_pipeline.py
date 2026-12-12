@@ -46,6 +46,7 @@ def test_produce_video_runs_voice_alignment_render_and_qc(tmp_path: Path, monkey
         return {"technical_pass": True, "checks": {"file_exists": True}}
 
     monkeypatch.setattr(pipeline, "render_dialogue", fake_voice)
+    monkeypatch.setattr("studio.lipsync.generate_viseme_cues", lambda *args, **kwargs: None)
     monkeypatch.setattr("studio.sfx.render_sfx_bed", fake_sfx)
     monkeypatch.setattr(pipeline, "transcribe_audio_to_srt", fake_alignment)
     monkeypatch.setattr(pipeline, "render_storyboard", fake_render)

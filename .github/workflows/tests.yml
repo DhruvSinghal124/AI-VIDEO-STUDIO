@@ -22,6 +22,8 @@ jobs:
       - run: aivs caption-styles
       - run: aivs visual-styles
       - run: aivs studio --help
+      - run: aivs auto --help
+      - run: aivs produce --help
       - run: ruff check src tests scripts
       - run: pytest -q
       - run: python -m compileall -q src

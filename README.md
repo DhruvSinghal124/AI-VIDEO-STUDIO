@@ -92,6 +92,9 @@ ollama pull llama3.2:3b
 pip install -e ".[dev,voice,audio]"
 aivs visual-styles
 aivs auto "A mystery in an Indian hostel" --out outputs/hostel.mp4 --visual-style cutout_puppet
+
+# Optional: AI-generated scene backgrounds via local ComfyUI + SD 1.5
+aivs auto "A mystery in an Indian hostel" --out outputs/hostel-ai.mp4 --comfyui-url http://127.0.0.1:8188 --comfyui-checkpoint "your-sd15-checkpoint.safetensors"
 ```
 
 The workflow creates reusable procedural 2D puppet parts (body, arms and mouth),
@@ -117,7 +120,7 @@ lip-sync. See [executable visual styles](docs/EXECUTABLE_STYLES.md) and
 - Project scaffolding, pytest suite, Ruff lint and GitHub Actions CI.
 
 ## Honest capability boundary
-This is a local-first production toolkit with an executable 2D rendering path and an end-to-end voice/caption/render/QC command. It does not yet generate images or video from a topic prompt, and it does not yet include full character skeletons, IK, automatic lip-sync, Blender/Three.js rendering, or AI visual critique. Technical QC checks files and streams; it cannot certify story quality, natural voice acting, rights, factual accuracy or perfect caption sync. Human review remains mandatory. See the [production roadmap](docs/PRODUCTION_STUDIO_ROADMAP.md).
+This is a local-first production toolkit with topic-driven story planning, procedural 2D character animation, two-bone IK gesture poses, optional Rhubarb phonetic viseme timing, selectable local Hindi TTS, captions, sound design, packaging and technical QC. It does not provide diffusion-quality cinematic footage, a deformable 3D character rig, or AI visual critique. Technical QC checks files and streams; it cannot certify story quality, natural voice acting, rights, factual accuracy or perfect caption sync. Human review remains mandatory. See the [production roadmap](docs/PRODUCTION_STUDIO_ROADMAP.md).
 
 ## Reference set and evidence
 Twelve visual reference analyses and twelve style profiles are included. Audio streams are present in all twelve source files, but the tracks have not yet been listened to; voice/music/SFX profiles remain pending. The first eight references were visually reviewed with eight sampled frames each; references 09–12 with sixteen sampled frames each. This is not exhaustive frame-by-frame review. See [inventory and evidence limits](docs/REFERENCE_INVENTORY.md).
@@ -174,3 +177,21 @@ aivs blender-render projects/scene.blend --out outputs/scene.mp4 --width 720 --h
 ```
 
 For a CPU Cycles render, use `--engine CYCLES`. Blender is optional and is not downloaded by pip. This adapter renders an existing `.blend` file; it does not yet generate a Blender scene from a text prompt.
+
+
+### Local Hindi neural voice option
+
+The default Edge TTS adapter is network-based. For a CPU-first local Hindi neural option,
+install the optional Pocket backend:
+
+```powershell
+pip install -e ".[pocket,audio]"
+aivs auto "एक रहस्यमयी कहानी" --out outputs/story.mp4 --tts-engine pocket-hindi
+```
+
+This uses the community Hindi Pocket TTS checkpoint (CC-BY-4.0) and its published Hindi
+reference voice. It is an early checkpoint: Hindi intelligibility is reported, but
+code-mixed English and named entities can be uneven. Listen to the audition before use.
+To use a different voice, add a per-role `pocket_voice` path to
+`config/voice_profiles.json`; only use recordings you own or have explicit permission
+to use. The model is CPU-based and downloads its weights/config on first run.
