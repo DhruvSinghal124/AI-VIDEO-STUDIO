@@ -8,7 +8,7 @@ description: Analyze short-form video references and produce original Hindi-firs
 Use this skill whenever the user asks to analyze reference videos, select a reference style, create a short-form video, improve an existing render, or maintain this pipeline.
 
 ## 1. Load project knowledge
-Read `CLAUDE.md`, `docs/REFERENCE_INVENTORY.md`, `docs/STYLE_INDEX.md`, `docs/PRODUCTION_WORKFLOW.md`, `docs/QUALITY_CONTROL.md`, and relevant files under `docs/styles/` and `docs/bibles/`.
+Read `CLAUDE.md`, `docs/REFERENCE_INVENTORY.md`, `docs/reference_analyses/00_SOURCE_INVENTORY.md`, `docs/STYLE_INDEX.md`, `docs/PRODUCTION_WORKFLOW.md`, `docs/QUALITY_CONTROL.md`, and relevant files under `docs/reference_analyses/`, `docs/styles/`, and `docs/bibles/`.
 
 ## 2. Verify source availability
 List files actually available in the current environment. Distinguish source MP4 accessible and inspected, analysis document available, remembered style label only, and inaccessible/missing. Do not infer access from another chat. If an MP4 is available, inspect its full duration, representative frames throughout, dimensions, frame rate, scene changes, and audio track. Listen to audio before writing voice/music/SFX observations. If audio cannot be inspected, mark it NOT ANALYZED.
