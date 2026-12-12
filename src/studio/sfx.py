@@ -17,7 +17,6 @@ SFX_TYPES = {"whoosh", "impact", "riser", "chime", "heartbeat", "click"}
 
 def _event_sample(kind: str, t: float, duration: float, rng: random.Random) -> float:
     progress = max(0.0, min(1.0, t / duration))
-    fade = min(1.0, t / 0.025, (duration - t) / 0.06)
     if kind == "whoosh":
         noise = rng.uniform(-1.0, 1.0)
         envelope = math.sin(math.pi * progress) ** 1.5
