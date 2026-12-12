@@ -55,7 +55,7 @@ def generate_viseme_cues(
     payload = json.loads(output.read_text(encoding="utf-8"))
     cues = payload.get("mouthCues")
     if not isinstance(cues, list):
-        raise ValueError("Rhubarb output does not contain mouthCues.")
+        raise TypeError("Rhubarb output does not contain a mouthCues list.")
     normalized = []
     for cue in cues:
         start, end = float(cue["start"]), float(cue["end"])
