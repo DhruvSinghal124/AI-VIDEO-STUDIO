@@ -18,9 +18,10 @@ This is the implementation contract for turning the current deterministic render
 ## Executable features in this branch
 
 - Existing Pillow/FFmpeg 2D renderer with numeric keyframes and transparent image layers.
-- Pivot-based rotation for independent cut-out image parts.
+- Pivot-based rotation and parent-child transform propagation for hierarchical cut-out image parts.
 - Hindi/Hinglish SRT generation using faster-whisper decoder timestamps (review required).
 - Eight caption themes with configurable position and safe margin.
+- One-command voice -> word-timed captions -> MP4 render -> technical QC orchestration.
 - Multi-speaker Edge TTS dialogue scripts and audition generation (network required; voice acting quality not verified).
 - Voice loudness normalization, sidechain music ducking and peak limiting.
 - `aivs produce` orchestration: render dialogue -> create timed SRT -> render MP4 -> write technical QC JSON.
