@@ -22,6 +22,8 @@ def prepare_short(
     narrator_pocket_voice: str | None = None,
     male_pocket_voice: str | None = None,
     female_pocket_voice: str | None = None,
+    comfyui_url: str | None = None,
+    comfyui_checkpoint: str | None = None,
     output_root: str = "outputs",
 ) -> tuple[dict[str, str], str, list[str]]:
     """Create the script/storyboard and synthesize audition samples before video rendering."""
@@ -32,7 +34,8 @@ def prepare_short(
     safe_stem = "".join(char.lower() if char.isalnum() else "-" for char in topic[:42]).strip("-")
     project_dir = root / (safe_stem or "short")
     plan = generate_plan(topic.strip(), duration=int(duration), tone=tone)
-    assets = build_assets(plan, project_dir, style=visual_style)
+    assets = build_assets(plan, project_dir, style=visual_style,
+                          comfyui_url=comfyui_url or None, comfyui_checkpoint=comfyui_checkpoint or None)
     profiles = load_voice_config("config/voice_profiles.json")
     selected = {"narrator": narrator_voice, "character_male": male_voice, "character_female": female_voice}
     for role, voice in selected.items():
@@ -125,6 +128,8 @@ def launch() -> None:
                 narrator_pocket_voice = gr.Textbox(label="Pocket narrator voice prompt (path or HF URI)", value="hf://Thanushttk/pocket-tts-hindi/voices/hindi.wav")
                 male_pocket_voice = gr.Textbox(label="Pocket male character voice prompt (path or HF URI)", value="hf://Thanushttk/pocket-tts-hindi/voices/hindi.wav")
                 female_pocket_voice = gr.Textbox(label="Pocket female character voice prompt (path or HF URI)", value="hf://Thanushttk/pocket-tts-hindi/voices/hindi.wav")
+                comfyui_url = gr.Textbox(label="Optional local ComfyUI URL (leave blank for procedural scenes)", placeholder="http://127.0.0.1:8188")
+                comfyui_checkpoint = gr.Textbox(label="ComfyUI checkpoint name (optional)")
                 prepare = gr.Button("1. Create story & voice auditions", variant="primary")
                 script = gr.Code(label="Review generated script", language="json")
                 auditions = gr.File(label="Listen to speaker voice auditions", file_count="multiple")
@@ -139,7 +144,7 @@ def launch() -> None:
             upload_pack = gr.File(label="Upload metadata")
             bundle = gr.File(label="Complete project ZIP")
         prepare.click(
-            prepare_short, inputs=[topic, duration, style, tone, narrator_voice, male_voice, female_voice, tts_engine, narrator_pocket_voice, male_pocket_voice, female_pocket_voice],
+            prepare_short, inputs=[topic, duration, style, tone, narrator_voice, male_voice, female_voice, tts_engine, narrator_pocket_voice, male_pocket_voice, female_pocket_voice, comfyui_url, comfyui_checkpoint],
             outputs=[state, script, auditions],
         )
         render.click(
