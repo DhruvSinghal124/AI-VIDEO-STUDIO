@@ -42,6 +42,7 @@ def main() -> None:
     render.add_argument("--audio")
     render.add_argument("--font")
     render.add_argument("--captions", help="Optional timed SRT captions")
+    render.add_argument("--music", help="Optional background music file (looped and mixed quietly under narration)")
 
     voice = sub.add_parser("voice", help="Generate optional Hindi TTS audio using Edge TTS")
     voice.add_argument("text", help="Narration text in Hindi or another supported language")
@@ -68,7 +69,7 @@ def main() -> None:
         validate_storyboard(load_storyboard(args.storyboard))
         print("Storyboard valid.")
     elif args.command == "render":
-        result = render_storyboard(load_storyboard(args.storyboard), args.out, args.audio, args.font, args.captions)
+        result = render_storyboard(load_storyboard(args.storyboard), args.out, args.audio, args.font, args.captions, args.music)
         print(result)
     elif args.command == "voice":
         from .voice import generate_voice
