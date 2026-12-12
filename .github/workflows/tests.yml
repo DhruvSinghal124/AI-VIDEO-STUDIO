@@ -17,6 +17,8 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: aivs align-audio --help
       - run: aivs produce --help
+      - run: aivs blender-check --help
+      - run: aivs blender-render --help
       - run: aivs caption-styles
       - run: ruff check src tests scripts
       - run: pytest -q
