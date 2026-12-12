@@ -43,3 +43,12 @@ def test_build_assets_writes_valid_storyboard_and_upload_pack(tmp_path):
     assert all(Path(obj["path"]).is_file() for obj in image_parts)
     metadata = json.loads((tmp_path / "demo/upload_pack.json").read_text(encoding="utf-8"))
     assert metadata["hashtags"] == ["#HindiStory", "#Mystery"]
+
+
+def test_build_assets_applies_selected_renderable_style(tmp_path):
+    build_assets(sample_plan(), tmp_path / "paper", style="paper_atlas")
+    storyboard = json.loads((tmp_path / "paper/source/storyboard.json").read_text(encoding="utf-8"))
+    metadata = json.loads((tmp_path / "paper/upload_pack.json").read_text(encoding="utf-8"))
+    assert storyboard["scenes"][0]["background"] == "#E8D9B5"
+    assert storyboard["settings"]["caption_style"] == "minimal"
+    assert metadata["visual_style_label"] == "Paper Atlas"
