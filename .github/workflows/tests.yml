@@ -2,7 +2,7 @@ name: Python checks
 
 on:
   push:
-    branches: [main, "repair/**"]
+    branches: [main, "repair/**", "feature/**"]
   pull_request:
 
 jobs:
