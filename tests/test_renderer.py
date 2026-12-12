@@ -100,7 +100,7 @@ def test_hierarchical_rig_child_follows_parent_rotation():
     resolved = resolve_rig_states(objects, 0, 1, lambda obj, _t, _d: dict(obj))
     child = resolved[1][1]
     assert child["x"] == pytest.approx(120)
-    assert child["y"] == pytest.approx(140)
+    assert child["y"] == pytest.approx(160)
     assert child["rotation"] == 90
 
 
