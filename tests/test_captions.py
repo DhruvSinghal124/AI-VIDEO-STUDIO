@@ -27,3 +27,18 @@ def test_overlapping_srt_fails(tmp_path: Path):
     )
     with pytest.raises(ValueError):
         load_srt(source)
+
+
+def test_convert_srt_to_vtt_preserves_hindi_text_and_timing(tmp_path: Path):
+    from studio.captions import convert_srt_to_vtt
+
+    source = tmp_path / "captions.srt"
+    target = tmp_path / "captions.vtt"
+    source.write_text(
+        "1\n00:00:01,250 --> 00:00:02,500\nनमस्ते दोस्तों\n",
+        encoding="utf-8",
+    )
+    convert_srt_to_vtt(source, target)
+    assert target.read_text(encoding="utf-8") == (
+        "WEBVTT\n\n00:00:01.250 --> 00:00:02.500\nनमस्ते दोस्तों\n"
+    )
