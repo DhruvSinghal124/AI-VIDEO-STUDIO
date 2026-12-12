@@ -72,7 +72,7 @@ def _memory_info() -> dict[str, Any]:
 def _nvidia_info() -> dict[str, Any]:
     result = _command_version(
         "nvidia-smi",
-        ["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
+        ["--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
     )
     if not result.get("available"):
         return {"available": False, "detail": "NVIDIA GPU telemetry not found; CPU rendering remains available."}
@@ -102,7 +102,7 @@ def collect_hardware_report(*, comfyui_url: str = "http://127.0.0.1:8188") -> di
         "ffmpeg": _command_version("ffmpeg"),
         "ffprobe": _command_version("ffprobe"),
         "ollama": _command_version("ollama"),
-        "blender": _command_version("blender", ["blender", "--version"]),
+        "blender": _command_version("blender", ["--version"]),
         "nvidia": _nvidia_info(),
     }
     ollama = _service_health("http://127.0.0.1:11434", "/api/tags")
