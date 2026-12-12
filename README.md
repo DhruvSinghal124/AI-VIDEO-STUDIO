@@ -52,7 +52,7 @@ aivs qc outputs/demo.mp4 --width 720 --height 1280 --fps 24
 
 With narration, captions and optional background music:
 ```powershell
-aivs voice "नमस्ते, आज हम एक छोटी कहानी सुनेंगे।" --out outputs/narration.mp3 --voice hi-IN-SwaraNeural
+aivs voice "नमस्ते, आज हम एक छोटी कहानी सुनेंगे।" --out outputs/narration.mp3 --voice hi-IN-SwaraNeural\naivs voice-script examples/dialogue_script.json --out outputs/dialogue.mp3\naivs voice-audition examples/dialogue_script.json --out work/voice-auditions
 aivs render projects/courage/source/storyboard.json --out outputs/courage.mp4 --audio outputs/narration.mp3 --captions projects/courage/captions/narration.srt --music assets/original_music.mp3
 aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 ```
