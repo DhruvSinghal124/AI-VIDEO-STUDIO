@@ -114,7 +114,7 @@ def _meta_request(url: str, fields: dict[str, str], *, timeout: int = 60) -> dic
         detail = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"Meta Graph API returned HTTP {exc.code}: {detail[:1200]}") from exc
     if not isinstance(payload, dict):
-        raise RuntimeError("Meta Graph API returned an unexpected response.")
+        raise TypeError("Meta Graph API returned an unexpected response.")
     if "error" in payload:
         raise RuntimeError(f"Meta Graph API error: {payload['error']}")
     return payload
