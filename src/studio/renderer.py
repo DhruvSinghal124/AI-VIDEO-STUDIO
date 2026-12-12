@@ -11,8 +11,10 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .caption_styles import draw_caption
 from .captions import caption_at, load_srt
 from .media import MediaToolError, require_tool
+from .rig import resolve_rig_states
 from .storyboard import validate_storyboard
 
 
@@ -132,11 +134,63 @@ def _draw_image_layer(canvas: Image.Image, obj: dict[str, Any], state: dict[str,
         alpha = resized.getchannel("A").point(lambda value: int(value * opacity / 255))
         resized.putalpha(alpha)
     rotation = float(state.get("rotation", 0))
-    if rotation:
+    pivot = state.get("pivot")
+    if rotation and pivot is not None:
+        # Rotate this cut-out around a local joint pivot without clipping the limb.
+        pivot_x, pivot_y = float(pivot[0]), float(pivot[1])
+        radius = math.ceil(math.hypot(max(pivot_x, width - pivot_x), max(pivot_y, height - pivot_y))) + 2
+        side = radius * 2 + 2
+        part_layer = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        part_layer.alpha_composite(resized, (radius - round(pivot_x), radius - round(pivot_y)))
+        part_layer = part_layer.rotate(
+            rotation,
+            resample=Image.Resampling.BICUBIC,
+            center=(radius, radius),
+            expand=False,
+        )
+        x = round(x + pivot_x - radius)
+        y = round(y + pivot_y - radius)
+        resized = part_layer
+    elif rotation:
         resized = resized.rotate(rotation, resample=Image.Resampling.BICUBIC, expand=True)
         x -= (resized.width - width) // 2
         y -= (resized.height - height) // 2
     canvas.alpha_composite(resized, (x, y))
+
+
+def _audio_filter_complex(
+    has_narration: bool,
+    has_music: bool,
+    settings: dict[str, Any],
+) -> str:
+    """Build a voice-forward mix with loudness normalization and music ducking."""
+    music_volume = float(settings.get("music_volume", 0.16))
+    voice_target = float(settings.get("voice_target_lufs", -16))
+    if not math.isfinite(music_volume) or not 0 <= music_volume <= 1:
+        raise ValueError("music_volume must be between 0 and 1.")
+    if not math.isfinite(voice_target) or not -23 <= voice_target <= -12:
+        raise ValueError("voice_target_lufs must be between -23 and -12 LUFS.")
+
+    if has_narration and has_music:
+        return (
+            f"[1:a]loudnorm=I={voice_target}:TP=-1.5:LRA=11,asplit=2[voice][voice_sc];"
+            f"[2:a]volume={music_volume}[music];"
+            "[music][voice_sc]sidechaincompress=threshold=0.025:ratio=8:"
+            "attack=20:release=350[ducked];"
+            "[voice][ducked]amix=inputs=2:duration=first:dropout_transition=2,"
+            "alimiter=limit=0.95[aout]"
+        )
+    if has_narration:
+        return (
+            f"[1:a]loudnorm=I={voice_target}:TP=-1.5:LRA=11,"
+            "alimiter=limit=0.95[aout]"
+        )
+    if has_music:
+        return (
+            f"[1:a]volume={music_volume},loudnorm=I=-20:TP=-1.5:LRA=11,"
+            "alimiter=limit=0.95[aout]"
+        )
+    raise ValueError("At least one audio input is required.")
 
 
 def render_storyboard(
@@ -171,28 +225,17 @@ def render_storyboard(
             draw = ImageDraw.Draw(image, "RGBA")
             local = timestamp - float(scene["start"])
             scene_duration = float(scene["end"]) - float(scene["start"])
-            for obj in scene.get("objects", []):
-                state = _state(obj, local, scene_duration)
+            rigged_states = resolve_rig_states(
+                scene.get("objects", []), local, scene_duration, _state
+            )
+            for obj, state in rigged_states:
                 if obj["type"] == "image":
                     _draw_image_layer(image, obj, state, image_cache)
                 else:
                     _draw_object(draw, obj, state, font_path)
             active_caption = caption_at(captions, timestamp) if captions else None
             if active_caption:
-                cap_font = _font(int(settings.get("caption_font_size", 44)), font_path)
-                lines = active_caption.splitlines()[:2]
-                line_heights = [draw.textbbox((0, 0), line, font=cap_font)[3] for line in lines]
-                text_height = sum(line_heights) + max(0, len(lines) - 1) * 8
-                text_width = max(draw.textbbox((0, 0), line, font=cap_font)[2] for line in lines)
-                box_w = min(width - 80, text_width + 56)
-                box_h = text_height + 34
-                box_x = (width - box_w) // 2
-                box_y = height - int(height * 0.13) - box_h
-                draw.rounded_rectangle((box_x, box_y, box_x + box_w, box_y + box_h), radius=18, fill=(0, 0, 0, 190))
-                cursor_y = box_y + 16
-                for line, line_h in zip(lines, line_heights):
-                    draw.text((width // 2, cursor_y), line, font=cap_font, fill="#ffffff", anchor="ma", stroke_width=1, stroke_fill="#111111")
-                    cursor_y += line_h + 8
+                draw_caption(image, active_caption, settings, font_path)
             image.convert("RGB").save(frame_dir / f"frame_{frame_no:06d}.jpg", quality=92)
         command = [
             ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
@@ -212,16 +255,12 @@ def render_storyboard(
             command += ["-stream_loop", "-1", "-i", str(music_file)]
             audio_inputs += 1
         if audio_inputs:
-            command += ["-map", "0:v:0"]
-            if narration and music_path:
-                command += [
-                    "-filter_complex",
-                    ("[1:a]volume=1.0[voice];[2:a]volume=0.16[music];"
-                     "[voice][music]amix=inputs=2:duration=first:dropout_transition=2[aout]"),
-                    "-map", "[aout]", "-shortest",
-                ]
-            else:
-                command += ["-map", "1:a:0", "-shortest"]
+            command += [
+                "-map", "0:v:0",
+                "-filter_complex",
+                _audio_filter_complex(bool(narration), bool(music_path), settings),
+                "-map", "[aout]", "-shortest",
+            ]
         command += [
             "-c:v", settings.get("video_codec", "libx264"),
             "-preset", settings.get("preset", "medium"),

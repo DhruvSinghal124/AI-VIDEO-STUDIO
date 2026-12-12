@@ -28,6 +28,10 @@ Without `--render`, the command writes JSON audition scripts for every configure
 - Speaker roles must be audibly distinct. If two profiles sound too similar, change the voice assignment after audition.
 - The GitHub CI checks lint, unit tests, compilation and the base 2D MP4 demo. CI does not synthesize live TTS audio, test the availability of Edge voice IDs, or approve naturalness.
 
+## Word-timed captions
+
+After the final narration is approved, use `aivs align-audio <audio> --out <captions.srt> --language hi --device cpu` to create word-timed caption cues. This uses faster-whisper decoder timestamps, not forced alignment. See [word-synced captions and cut-out puppet layers](WORD_SYNCED_CAPTIONS_AND_PUPPETS.md).
+
 ## Human voice quality gate
 
 Listen for Hindi pronunciation and matras, natural stress, sentence rhythm, pauses, character distinction, emotional fit, clipping and intelligibility above music. Approve the voice before building detailed animation around it.
