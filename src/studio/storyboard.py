@@ -48,7 +48,7 @@ def validate_storyboard(data: dict[str, Any]) -> None:
         if not isinstance(scene.get("objects", []), list):
             raise StoryboardError(f"Scene {number} objects must be a list.")
         for obj in scene.get("objects", []):
-            if obj.get("type") not in {"text", "rect", "ellipse", "line"}:
+            if obj.get("type") not in {"text", "rect", "ellipse", "line", "image"}:
                 raise StoryboardError(
                     f"Scene {number} has unsupported object type: {obj.get('type')!r}"
                 )
