@@ -37,7 +37,10 @@ def apply_pronunciation_lexicon(
 
     ordered = sorted(entries, key=len, reverse=True)
     alternatives = "|".join(re.escape(key) for key in ordered)
-    pattern = re.compile(rf"(?<![A-Za-z0-9])(?:{alternatives})(?![A-Za-z0-9])", re.IGNORECASE)
+    pattern = re.compile(
+        rf"(?<![A-Za-z0-9])(?:{alternatives})(?![A-Za-z0-9])",
+        re.IGNORECASE,
+    )
     canonical = {key.casefold(): key for key in entries}
     counts: dict[str, int] = {}
 
