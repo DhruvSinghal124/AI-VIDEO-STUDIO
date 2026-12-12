@@ -42,6 +42,8 @@ def validate_storyboard(data: dict[str, Any]) -> None:
             raise StoryboardError(f"Scene {number} has invalid start/end times.")
         if start < previous_end - 1e-6:
             raise StoryboardError(f"Scene {number} overlaps the previous scene.")
+        if start > previous_end + 1e-6:
+            raise StoryboardError(f"Scene {number} leaves a timeline gap after the previous scene.")
         previous_end = end
         if not isinstance(scene.get("objects", []), list):
             raise StoryboardError(f"Scene {number} objects must be a list.")
