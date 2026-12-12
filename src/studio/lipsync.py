@@ -70,10 +70,11 @@ def generate_viseme_cues(
 
 
 def apply_viseme_cues(
-    storyboard: dict[str, Any], payload: dict[str, Any],
+    storyboard: dict[str, Any],
+    payload: dict[str, Any],
     speaker_timings: list[dict[str, Any]] | None = None,
 ) -> int:
-    """Turn absolute Rhubarb cue times into scene-local mouth sprite keyframes."""
+    """Map absolute audio cues to scene-local visemes, isolating each dialogue speaker."""
     cues = payload.get("mouthCues", [])
     applied = 0
     for scene in storyboard.get("scenes", []):
@@ -84,21 +85,37 @@ def apply_viseme_cues(
             paths = obj.get("viseme_paths")
             if obj.get("type") != "image" or not isinstance(paths, dict):
                 continue
+            object_cues = cues
+            speaker = obj.get("speaker")
+            if speaker_timings is not None and speaker:
+                object_cues = []
+                for timing in speaker_timings:
+                    if timing.get("speaker") != speaker:
+                        continue
+                    segment_start = float(timing["start"])
+                    segment_end = float(timing["end"])
+                    for cue in cues:
+                        cue_start = max(segment_start, float(cue["start"]))
+                        cue_end = min(segment_end, float(cue["end"]))
+                        if cue_end > cue_start:
+                            object_cues.append({
+                                **cue, "start": cue_start, "end": cue_end,
+                            })
             active = next(
-                (cue for cue in cues if float(cue["start"]) <= scene_start < float(cue["end"])),
+                (cue for cue in object_cues
+                 if float(cue["start"]) <= scene_start < float(cue["end"])),
                 None,
             )
             first_value = active["value"] if active else "X"
             keyframes = [{"t": 0.0, "path": paths.get(first_value, paths["X"])}]
-            for cue in cues:
-                start = max(scene_start, float(cue["start"]))
-                end = min(scene_end, float(cue["end"]))
-                if end <= start or start <= scene_start:
+            for cue in object_cues:
+                cue_start = max(scene_start, float(cue["start"]))
+                cue_end = min(scene_end, float(cue["end"]))
+                if cue_end <= cue_start or cue_start <= scene_start:
                     continue
-                value = cue["value"]
                 keyframes.append({
-                    "t": min(1.0, max(0.0, (start - scene_start) / duration)),
-                    "path": paths.get(value, paths["X"]),
+                    "t": min(1.0, max(0.0, (cue_start - scene_start) / duration)),
+                    "path": paths.get(cue["value"], paths["X"]),
                 })
                 applied += 1
             keyframes.append({"t": 1.0, "path": paths["X"]})
