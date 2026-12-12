@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .alignment import transcribe_audio_to_srt
+from .lipsync_qa import evaluate_lipsync, write_lipsync_report
 from .captions import convert_srt_to_vtt
 from .qc import quality_report
 from .renderer import render_storyboard
@@ -77,6 +78,14 @@ def produce_video(
         device=device,
         max_words=1 if effective_caption_style == "word_pop" else 5,
     )
+    lipsync_qa = evaluate_lipsync(
+        alignment.get("word_timings", []),
+        lipsync_payload,
+        dialogue_text,
+        speaker_timings=speaker_timings,
+    )
+    lipsync_qa_path = output.with_suffix(".lipsync_qa.json")
+    write_lipsync_report(lipsync_qa, lipsync_qa_path)
     convert_srt_to_vtt(captions_path, vtt_path)
     sfx_path = None
     if sound_effects and storyboard.get("settings", {}).get("sfx_events"):
@@ -110,7 +119,9 @@ def produce_video(
         "lip_sync": {"engine": "rhubarb-phonetic", "cue_count": lipsync_count,
                      "file": str(lipsync_path) if lipsync_payload else None,
                      "available": lipsync_payload is not None,
-                     "speaker_timing_count": len(speaker_timings or [])},
+                     "speaker_timing_count": len(speaker_timings or []),
+                     "qa_report": str(lipsync_qa_path)},
+        "lip_sync_qa": lipsync_qa,
         "captions": str(captions_path),
         "captions_vtt": str(vtt_path),
         "alignment": alignment,
