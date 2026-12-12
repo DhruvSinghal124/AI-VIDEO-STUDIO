@@ -16,7 +16,7 @@ def _write_json(data: object, path: str | None = None) -> None:
     output = json.dumps(data, ensure_ascii=False, indent=2)
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(output + "\n", encoding="utf-8")
+        Path(path).write_text(output + "\\n", encoding="utf-8")
     print(output)
 
 
@@ -60,10 +60,11 @@ def main() -> None:
     voice_script.add_argument("--out", required=True)
     voice_script.add_argument("--profiles", default="config/voice_profiles.json")
 
-    audition = sub.add_parser("voice-audition", help="Create per-emotion audition scripts")
+    audition = sub.add_parser("voice-audition", help="Generate audio audition files for every speaker/emotion")
     audition.add_argument("script")
     audition.add_argument("--out", required=True)
     audition.add_argument("--profiles", default="config/voice_profiles.json")
+    audition.add_argument("--render", action="store_true", help="Also synthesize each audition to MP3 (network required)")
 
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
     qc.add_argument("video")
@@ -80,20 +81,35 @@ def main() -> None:
     elif args.command == "inspect":
         _write_json(probe_media(args.video), args.out)
     elif args.command == "contact-sheet":
-        result = make_contact_sheet(args.video, args.out, args.frames)
-        print(result)
+        print(make_contact_sheet(args.video, args.out, args.frames))
     elif args.command == "validate-story":
         validate_storyboard(load_storyboard(args.storyboard))
         print("Storyboard valid.")
     elif args.command == "render":
-        result = render_storyboard(load_storyboard(args.storyboard), args.out, args.audio, args.font, args.captions, args.music)
-        print(result)
+        print(render_storyboard(
+            load_storyboard(args.storyboard), args.out, args.audio, args.font,
+            args.captions, args.music
+        ))
     elif args.command == "voice":
         from .voice import generate_voice
-        result = generate_voice(args.text, args.out, args.voice, args.rate, args.pitch)
-        print(result)
+        print(generate_voice(args.text, args.out, args.voice, args.rate, args.pitch))
+    elif args.command == "voice-script":
+        from .voice_script import render_dialogue
+        print(render_dialogue(args.script, args.out, args.profiles))
+    elif args.command == "voice-audition":
+        from .voice_script import create_audition_scripts, render_dialogue
+        scripts = create_audition_scripts(args.script, args.out, args.profiles)
+        print(f"Created {len(scripts)} audition scripts in {args.out}")
+        if args.render:
+            for script_path in scripts:
+                output = Path(args.out) / f"{script_path.stem}.mp3"
+                render_dialogue(script_path, output, args.profiles)
+                print(output)
     elif args.command == "qc":
-        _write_json(quality_report(args.video, args.width, args.height, args.fps, args.require_audio), args.out)
+        _write_json(
+            quality_report(args.video, args.width, args.height, args.fps, args.require_audio),
+            args.out,
+        )
 
 
 if __name__ == "__main__":
