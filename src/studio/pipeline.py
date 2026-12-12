@@ -40,6 +40,7 @@ def produce_video(
             raise ValueError(f"Unknown caption style {caption_style!r}.")
         storyboard.setdefault("settings", {})["caption_style"] = caption_style
 
+    effective_caption_style = caption_style or storyboard.get("settings", {}).get("caption_style", "classic_box")
     voice_path = output.with_name(f"{output.stem}.voice.mp3")
     captions_path = output.with_suffix(".srt")
     vtt_path = output.with_suffix(".vtt")
@@ -52,7 +53,7 @@ def produce_video(
         model_size=model_size,
         language=language,
         device=device,
-        max_words=1 if caption_style == "word_pop" else 5,
+        max_words=1 if effective_caption_style == "word_pop" else 5,
     )
     convert_srt_to_vtt(captions_path, vtt_path)
     render_storyboard(
