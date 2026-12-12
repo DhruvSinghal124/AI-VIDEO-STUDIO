@@ -100,7 +100,7 @@ def draw_caption(
     text_height = sum(line_heights) + line_gap * (len(lines) - 1)
     pad_x = max(14, base_size // 2)
     pad_y = max(10, base_size // 3)
-    panel_w = min(width - 2 * margin, text_width + 2 * pad_x)
+    panel_w = min(width - 2 * margin_x, text_width + 2 * pad_x)
     panel_h = text_height + 2 * pad_y
 
     if position == "top":
