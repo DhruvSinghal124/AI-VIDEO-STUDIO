@@ -51,7 +51,7 @@ def test_srt_writer_outputs_utf8_and_valid_cues(tmp_path: Path):
         tmp_path / "captions.srt",
     )
     assert output.read_text(encoding="utf-8") == (
-        "1\\n00:00:00,000 --> 00:00:01,250\\nनमस्ते दोस्तों\\n"
+        "1\n00:00:00,000 --> 00:00:01,250\nनमस्ते दोस्तों\n"
     )
 
 
