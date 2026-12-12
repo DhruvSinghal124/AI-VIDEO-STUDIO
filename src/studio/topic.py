@@ -217,7 +217,7 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
     metadata_path = root / "upload_pack.json"
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     thumb_path = root / "thumbnail_concept.jpg"
-    _thumbnail(thumb_path, str(plan["thumbnail_text"]), PALETTES[0][1])
+    _thumbnail(thumb_path, str(plan["thumbnail_text"]), visual_style["accent"])
     plan_path = root / "topic_plan.json"
     plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"storyboard": str(storyboard_path), "dialogue": str(dialogue_path),
