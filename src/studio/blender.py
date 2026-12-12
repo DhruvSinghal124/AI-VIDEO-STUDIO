@@ -78,9 +78,9 @@ def render_blend_file(
         "fps": fps,
         "engine": engine,
     }
-    script = """
+    script = f"""
 import bpy, json, sys
-config = json.loads(%s)
+config = json.loads({json.dumps(json.dumps(config))})
 scene = bpy.context.scene
 scene.render.engine = config["engine"]
 scene.render.resolution_x = config["width"]
@@ -95,7 +95,7 @@ scene.render.filepath = config["output"]
 if config["engine"] == "CYCLES":
     scene.cycles.device = "CPU"
 bpy.ops.render.render(animation=True)
-""".format(json.dumps(json.dumps(config)))
+"""
     with tempfile.NamedTemporaryFile("w", suffix=".py", encoding="utf-8", delete=False) as handle:
         handle.write(script)
         script_path = Path(handle.name)
