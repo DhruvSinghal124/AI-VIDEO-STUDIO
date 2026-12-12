@@ -1,4 +1,4 @@
-# Style Index — 12 Reference Videos
+# Style Index — 18 Reference-Derived and Added Profiles
 
 All labels are working names derived from visual review. Audio remains unreviewed. See each linked analysis for evidence, limits, and production recipe.
 
@@ -17,7 +17,7 @@ All labels are working names derived from visual review. Audio remains unreviewe
 | STYLE-11 | Jaipur Hotel SaaS Story | Rounded stylised 3D, named founder, hotel journey, UI | Founder journeys, B2B SaaS and local business stories |
 | STYLE-12 | Night Drive Family Mystery | Dark cinematic car interior, phone UI, suspense dialogue | Family suspense, short mysteries, emotional twists |
 
-## Style selection
+## Additional user-supplied style profiles (STYLE-13 to STYLE-18)\n\n| ID | Style name | Broad direction | Best-fit story types |\n|---|---|---|---|\n| STYLE-13 | Expressive Cutout Puppets | Articulated 2D paper-puppet characters | Dialogue, court scenes, gesture-led stories |\n| STYLE-14 | Luminous 2.5D Temple Diorama | Layered temple stage, gold light, parallax | Mythological reveals, devotional atmosphere |\n| STYLE-15 | Painterly Illustrated Storybook | Soft semi-realistic painted 2D | Emotional and reflective stories |\n| STYLE-16 | Cinematic Cel-Shaded 2D Epic | Bold silhouettes, dramatic cel shading | Heroic action and conflict |\n| STYLE-17 | Minimal Chibi Cartoon | Compact expressive 2D characters | Family stories and accessible recaps |\n| STYLE-18 | 16-Bit Pixel-Art Mythology | Stepped sprite animation and tiled sets | Retro mythology and game-inspired tales |\n\nSee [style catalogue additions](STYLE_CATALOGUE_ADDITIONS.md) and the individual profiles. These six are art-direction profiles, not yet renderer presets.\n\n## Style selection
 Choose one primary style per video. Blend a second style only when requested. Record:
 - source analysis and evidence used
 - high-level visual grammar borrowed
@@ -25,7 +25,7 @@ Choose one primary style per video. Blend a second style only when requested. Re
 - audio evidence status
 - production complexity and likely free-tool compromises
 
-## Important constraints
+## Additional style inspirations\n\nThe uploaded motion-graphics toolkit also contributes seven concepts: Creator Motion Graphics, Chalk Talk, Clean Tech, Software Walkthrough, Data Story, Warm Canvas and Pop Info. The broader 62-style list is an inspiration catalogue only. See [STYLE_CATALOGUE_ADDITIONS.md](STYLE_CATALOGUE_ADDITIONS.md).\n\n## Important constraints
 - Do not copy distinctive characters, exact dialogue, brand marks, logos, UI screens, or shot sequences.
 - STYLE-03 and STYLE-11 are visually ambitious 3D directions; do not promise true high-quality 3D generation from the current 2D renderer.
 - STYLE-02 and STYLE-10 involve religious/mythological content; verify names, events, dates, and claims.
