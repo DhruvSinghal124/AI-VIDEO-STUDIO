@@ -74,7 +74,8 @@ def produce_video(
     )
     result = {
         "video": str(output),
-        "voice": str(voice_path),\n        "sound_effects": str(sfx_path) if sfx_path else None,
+        "voice": str(voice_path),
+        "sound_effects": str(sfx_path) if sfx_path else None,
         "captions": str(captions_path),
         "captions_vtt": str(vtt_path),
         "alignment": alignment,
