@@ -1,0 +1,126 @@
+"""Render a motion scene to a 9:16 MP4 with Chromium (frames) and FFmpeg (encode + mix).
+
+    python motion/render.py chawl --out outputs/chawl.mp4
+    python motion/render.py chawl --voice voice.mp3 --timings timings.json --out outputs/chawl.mp4
+
+timings.json is a list of [start, end] seconds, one pair per caption line.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+from music import write_music
+from playwright.sync_api import sync_playwright
+
+HERE = Path(__file__).resolve().parent
+FPS = 30
+
+
+def probe_duration(path: str) -> float:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+        capture_output=True, text=True, check=True,
+    )
+    return float(out.stdout.strip())
+
+
+def build_timeline(lines: list[dict], voice: str | None, timings: str | None) -> list[dict]:
+    """Give every caption line a start and end. Narration, when present, sets the pace."""
+    if timings:
+        pairs = json.loads(Path(timings).read_text(encoding="utf-8"))
+        if len(pairs) != len(lines):
+            raise ValueError(f"Expected {len(lines)} timing pairs, got {len(pairs)}.")
+        return [{**line, "start": a, "end": b} for line, (a, b) in zip(lines, pairs)]
+    scale = 1.0
+    if voice:
+        scale = probe_duration(voice) / sum(line["dur"] for line in lines)
+        print("No --timings given: captions are spread over the voice by estimate. Check sync.")
+    clock, timed = 0.0, []
+    for line in lines:
+        timed.append({**line, "start": clock, "end": clock + line["dur"] * scale})
+        clock += line["dur"] * scale
+    return timed
+
+
+def mix_command(music: Path, voice: str | None) -> tuple[list[str], str]:
+    if not voice:
+        return ["-i", str(music)], "[1:a]loudnorm=I=-16:TP=-1.5[a]"
+    return (
+        ["-i", voice, "-i", str(music)],
+        "[1:a]loudnorm=I=-14:TP=-1.5,apad,asplit=2[v][key];"
+        "[2:a]volume=0.4[m];[m][key]sidechaincompress=threshold=0.03:ratio=6[duck];"
+        "[v][duck]amix=inputs=2:duration=shortest:normalize=0,alimiter=limit=0.95[a]",
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("scene")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--voice", help="Narration audio file")
+    parser.add_argument("--timings", help="JSON list of [start, end] per caption line")
+    args = parser.parse_args()
+
+    font_css = "".join(
+        "@font-face{font-family:Story;src:url(data:font/woff2;base64,"
+        + base64.b64encode((HERE / "fonts" / f"tiro-devanagari-hindi-{subset}-400-normal.woff2")
+                           .read_bytes()).decode()
+        + f") format('woff2');unicode-range:{ranges}}}"
+        for subset, ranges in (("devanagari", "U+0900-097F,U+200C-200D,U+25CC"),
+                               ("latin", "U+0000-00FF,U+2000-206F"))
+    )
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    with sync_playwright() as p, tempfile.TemporaryDirectory() as temp:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1080, "height": 1920})
+        errors: list[str] = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.set_content(f"<style>{font_css}body{{margin:0}}</style>"
+                         "<canvas id=c width=1080 height=1920></canvas>")
+        page.add_script_tag(path=str(HERE / "engine.js"))
+        page.add_script_tag(path=str(HERE / "scenes" / f"{args.scene}.js"))
+        page.evaluate("document.fonts.load('64px Story', 'कैसे हो a')")
+        if errors:
+            raise RuntimeError("\n".join(errors))
+        lines = build_timeline(page.evaluate("SCENE.lines"), args.voice, args.timings)
+        page.evaluate("lines => { SCENE.lines = lines; }", lines)
+        duration = lines[-1]["end"]
+        if args.voice:
+            duration = max(duration, probe_duration(args.voice) + 0.8)
+
+        music = Path(temp) / "music.wav"
+        write_music(music, duration, [line["start"] for line in lines])
+        inputs, graph = mix_command(music, args.voice)
+        encoder = subprocess.Popen(
+            ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+             "-f", "image2pipe", "-framerate", str(FPS), "-i", "-", *inputs,
+             "-filter_complex", graph, "-map", "0:v", "-map", "[a]",
+             "-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "medium", "-crf", "23",
+             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+             "-movflags", "+faststart", str(out)],
+            stdin=subprocess.PIPE,
+        )
+        for frame in range(int(duration * FPS)):
+            data = page.evaluate(
+                "t => { SCENE.draw(document.getElementById('c').getContext('2d'), t);"
+                " return document.getElementById('c').toDataURL('image/jpeg', 0.92); }",
+                frame / FPS,
+            )
+            encoder.stdin.write(base64.b64decode(data.split(",", 1)[1]))
+        encoder.stdin.close()
+        if encoder.wait():
+            raise RuntimeError("FFmpeg encoding failed.")
+        browser.close()
+    print(f"Wrote {out} ({duration:.1f}s)")
+
+
+if __name__ == "__main__":
+    main()

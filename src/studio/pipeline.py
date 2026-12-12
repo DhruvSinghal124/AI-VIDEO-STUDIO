@@ -11,6 +11,7 @@ from .captions import convert_srt_to_vtt
 from .lipsync_qa import evaluate_lipsync, write_lipsync_report
 from .qc import quality_report
 from .renderer import render_storyboard
+from .retime import fit_to_narration
 from .storyboard import load_storyboard
 from .voice_script import render_dialogue
 
@@ -66,6 +67,8 @@ def produce_video(
         json.loads(timings_path.read_text(encoding="utf-8")).get("segments", [])
         if timings_path.is_file() else None
     )
+    if speaker_timings:
+        fit_to_narration(storyboard, speaker_timings)
     lipsync_count = (
         apply_viseme_cues(storyboard, lipsync_payload, speaker_timings)
         if lipsync_payload else 0

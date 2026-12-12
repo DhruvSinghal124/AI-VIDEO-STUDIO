@@ -195,7 +195,9 @@ def build_assets(
     source.mkdir(parents=True, exist_ok=True)
     duration = int(plan.get("duration_target_seconds", 45))
     visual_style = get_style(style)
-    scenes = plan["scenes"]
+    # At least one scene per spoken segment, so every speaker gets screen time.
+    count = max(len(plan["segments"]), len(plan["scenes"]))
+    scenes = [plan["scenes"][i * len(plan["scenes"]) // count] for i in range(count)]
     scene_duration = duration / len(scenes)
     width, height, fps = 720, 1280, 24
     rendered_scenes = []
@@ -224,7 +226,7 @@ def build_assets(
         background = visual_style["backgrounds"][index % len(visual_style["backgrounds"])]
         accent = visual_style["accent"]
         text = str(scene["text"]).strip()[:90]
-        segment = segments[min(index, len(segments) - 1)]
+        segment = segments[index * len(segments) // count]
         speaker = str(segment.get("speaker", "narrator"))
         emotion = str(segment.get("emotion", "neutral"))
         gesture = GESTURE_TARGETS.get(emotion, GESTURE_TARGETS["neutral"])
