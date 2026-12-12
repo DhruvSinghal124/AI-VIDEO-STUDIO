@@ -43,13 +43,13 @@ Do not include markdown fences or any text outside JSON."""
 def _extract_json(raw: str) -> dict[str, Any]:
     text = raw.strip()
     if text.startswith("```"):
-        text = re.sub(r"^\`\`\`(?:json)?\s*|\s*\`\`\`$", "", text, flags=re.I)
+        text = re.sub(r"^\`\`\`(?:json)?\s*|\s*\`\`\`$", "", text, flags=re.IGNORECASE)
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end <= start:
         raise ValueError("Local model did not return a JSON object.")
     value = json.loads(text[start:end + 1])
     if not isinstance(value, dict):
-        raise ValueError("Topic plan must be a JSON object.")
+        raise TypeError("Topic plan must be a JSON object.")
     return value
 
 
