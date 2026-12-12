@@ -41,6 +41,14 @@ def main() -> None:
     render.add_argument("--out", required=True)
     render.add_argument("--audio")
     render.add_argument("--font")
+    render.add_argument("--captions", help="Optional timed SRT captions")
+
+    voice = sub.add_parser("voice", help="Generate optional Hindi TTS audio using Edge TTS")
+    voice.add_argument("text", help="Narration text in Hindi or another supported language")
+    voice.add_argument("--out", required=True)
+    voice.add_argument("--voice", default="hi-IN-SwaraNeural")
+    voice.add_argument("--rate", default="+0%")
+    voice.add_argument("--pitch", default="+0Hz")
 
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
     qc.add_argument("video")
@@ -60,7 +68,11 @@ def main() -> None:
         validate_storyboard(load_storyboard(args.storyboard))
         print("Storyboard valid.")
     elif args.command == "render":
-        result = render_storyboard(load_storyboard(args.storyboard), args.out, args.audio, args.font)
+        result = render_storyboard(load_storyboard(args.storyboard), args.out, args.audio, args.font, args.captions)
+        print(result)
+    elif args.command == "voice":
+        from .voice import generate_voice
+        result = generate_voice(args.text, args.out, args.voice, args.rate, args.pitch)
         print(result)
     elif args.command == "qc":
         _write_json(quality_report(args.video, args.width, args.height, args.fps, args.require_audio), args.out)
