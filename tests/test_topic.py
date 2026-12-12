@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from studio.topic import _extract_json, _validate_plan, build_assets
+from studio.topic import _extract_json, _validate_plan, build_assets, package_delivery
 
 
 def sample_plan():
@@ -52,3 +52,17 @@ def test_build_assets_applies_selected_renderable_style(tmp_path):
     assert storyboard["scenes"][0]["background"] == "#E8D9B5"
     assert storyboard["settings"]["caption_style"] == "minimal"
     assert metadata["visual_style_label"] == "Paper Atlas"
+
+
+
+def test_package_delivery_creates_zip_and_sha256_manifest(tmp_path):
+    project = tmp_path / "project"
+    build_assets(sample_plan(), project, style="clean_tech")
+    video = tmp_path / "final.mp4"
+    video.write_bytes(b"test-video")
+    result = package_delivery(project, video, {})
+    assert Path(result["bundle"]).is_file()
+    manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+    assert manifest["files"]
+    assert any(item["path"] == "delivery/final_video.mp4" for item in manifest["files"])
+    assert len(next(item for item in manifest["files"] if item["path"] == "delivery/final_video.mp4")["sha256"]) == 64
