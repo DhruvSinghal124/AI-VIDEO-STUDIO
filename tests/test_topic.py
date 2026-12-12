@@ -39,7 +39,7 @@ def test_build_assets_writes_valid_storyboard_and_upload_pack(tmp_path):
     storyboard = json.loads((tmp_path / "demo/source/storyboard.json").read_text(encoding="utf-8"))
     assert len(storyboard["scenes"]) == 3
     image_parts = [obj for obj in storyboard["scenes"][0]["objects"] if obj["type"] == "image"]
-    assert len(image_parts) == 4
+    assert len(image_parts) >= 6\n    assert any(obj.get("parent") for obj in image_parts)\n    assert any(obj.get("viseme_paths") for obj in image_parts)
     assert any(obj.get("rotation") is not None for obj in image_parts)
     assert all(Path(obj["path"]).is_file() for obj in image_parts)
     metadata = json.loads((tmp_path / "demo/upload_pack.json").read_text(encoding="utf-8"))
