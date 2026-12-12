@@ -58,3 +58,44 @@ def resolve_rig_states(
         (obj, resolved[obj["id"]] if obj.get("id") in resolved else states[id(obj)])
         for obj in objects
     ]
+
+
+
+def solve_two_bone_ik(
+    origin: tuple[float, float],
+    target: tuple[float, float],
+    upper_length: float,
+    lower_length: float,
+    *,
+    bend: int = 1,
+) -> dict[str, float | tuple[float, float]]:
+    """Solve a planar two-segment limb and return elbow plus segment angles in degrees."""
+    if upper_length <= 0 or lower_length <= 0:
+        raise ValueError("Limb segment lengths must be positive.")
+    if bend not in {-1, 1}:
+        raise ValueError("bend must be -1 or 1.")
+    ox, oy = origin
+    tx, ty = target
+    dx, dy = tx - ox, ty - oy
+    distance = math.hypot(dx, dy)
+    if distance < 1e-9:
+        raise ValueError("IK target must differ from the limb origin.")
+    minimum = abs(upper_length - lower_length) + 1e-6
+    maximum = upper_length + lower_length - 1e-6
+    clamped = min(max(distance, minimum), maximum)
+    direction = math.atan2(dy, dx)
+    shoulder_offset = math.acos(
+        max(-1.0, min(1.0, (upper_length**2 + clamped**2 - lower_length**2)
+                      / (2 * upper_length * clamped)))
+    )
+    shoulder = direction - bend * shoulder_offset
+    elbow_x = ox + upper_length * math.cos(shoulder)
+    elbow_y = oy + upper_length * math.sin(shoulder)
+    forearm = math.atan2(ty - elbow_y, tx - elbow_x)
+    elbow_angle = math.degrees(forearm - shoulder)
+    return {
+        "elbow": (elbow_x, elbow_y),
+        "shoulder_degrees": math.degrees(shoulder),
+        "elbow_degrees": elbow_angle,
+        "target_reached": minimum <= distance <= maximum,
+    }

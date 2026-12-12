@@ -106,6 +106,8 @@ def main() -> None:
     blender_render.add_argument("--timeout", type=int, default=900)
 
     sub.add_parser("caption-styles", help="List available caption visual themes")
+    sub.add_parser("visual-styles", help="List executable visual presets for topic-generated videos")
+    sub.add_parser("studio", help="Launch the optional local web studio interface")
 
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
     qc.add_argument("video")
@@ -114,6 +116,21 @@ def main() -> None:
     qc.add_argument("--fps", type=int)
     qc.add_argument("--require-audio", action="store_true")
     qc.add_argument("--out")
+
+    auto = sub.add_parser("auto", help="Create a short from a topic using local Ollama + voice/render pipeline")
+    auto.add_argument("topic", help="The only required creative input")
+    auto.add_argument("--out", required=True, help="Final MP4 path")
+    auto.add_argument("--llm-model", default="llama3.2:3b")
+    auto.add_argument("--duration", type=int, choices=[30, 45, 60], default=45)
+    auto.add_argument("--language", default="Hindi/Hinglish")
+    auto.add_argument("--audience", default="18-30")
+    auto.add_argument("--style", default="curiosity and suspense", help="Story tone")
+    auto.add_argument("--visual-style", default="suspense", help="Executable visual preset: suspense, storybook, paper_atlas, cutout_puppet, cel_epic, chibi, pixel_art, clean_tech")
+    auto.add_argument("--whisper-model", default="small", choices=["tiny", "base", "small", "medium"])
+    auto.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
+    auto.add_argument("--music")
+    auto.add_argument("--font")
+    auto.add_argument("--profiles", default="config/voice_profiles.json")
 
     args = parser.parse_args()
     if args.command == "init":
@@ -159,6 +176,27 @@ def main() -> None:
             model_size=args.model, language=args.language, device=args.device,
             caption_style=args.caption_style,
         ))
+    elif args.command == "auto":
+        from .pipeline import produce_video
+        from .topic import build_assets, generate_plan, package_delivery
+        output = Path(args.out)
+        project_dir = output.parent / f"{output.stem}_project"
+        plan = generate_plan(
+            args.topic, model=args.llm_model, language=args.language,
+            audience=args.audience, tone=args.style, duration=args.duration,
+        )
+        assets = build_assets(plan, project_dir, style=args.visual_style)
+        result = produce_video(
+            assets["storyboard"], assets["dialogue"], output,
+            profiles_path=args.profiles, music_path=args.music, font_path=args.font,
+            model_size=args.whisper_model, language="hi", device=args.device,
+        )
+        delivery = package_delivery(project_dir, output, result)
+        result.update({"project_dir": str(project_dir), "upload_pack": str(project_dir / "upload_pack.json"),
+                       "thumbnail_concept": str(project_dir / "thumbnail_concept.jpg"),
+                       "project_bundle": delivery["bundle"], "manifest": delivery["manifest"]})
+        _write_json(result)
+
     elif args.command == "blender-check":
         from .blender import blender_info
         _write_json(blender_info(args.executable))
@@ -172,6 +210,12 @@ def main() -> None:
     elif args.command == "caption-styles":
         from .caption_styles import CAPTION_STYLES
         _write_json(CAPTION_STYLES)
+    elif args.command == "visual-styles":
+        from .style_registry import STYLES
+        _write_json(STYLES)
+    elif args.command == "studio":
+        from .webui import launch
+        launch()
     elif args.command == "qc":
         _write_json(
             quality_report(args.video, args.width, args.height, args.fps, args.require_audio),

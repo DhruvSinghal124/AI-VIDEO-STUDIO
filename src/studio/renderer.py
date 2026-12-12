@@ -162,15 +162,33 @@ def _audio_filter_complex(
     has_narration: bool,
     has_music: bool,
     settings: dict[str, Any],
+    has_sfx: bool = False,
 ) -> str:
-    """Build a voice-forward mix with loudness normalization and music ducking."""
+    """Build a voice-forward mix with music ducking and optional procedural effects."""
     music_volume = float(settings.get("music_volume", 0.16))
+    sfx_volume = float(settings.get("sfx_volume", 0.65))
     voice_target = float(settings.get("voice_target_lufs", -16))
     if not math.isfinite(music_volume) or not 0 <= music_volume <= 1:
         raise ValueError("music_volume must be between 0 and 1.")
+    if not math.isfinite(sfx_volume) or not 0 <= sfx_volume <= 1:
+        raise ValueError("sfx_volume must be between 0 and 1.")
     if not math.isfinite(voice_target) or not -23 <= voice_target <= -12:
         raise ValueError("voice_target_lufs must be between -23 and -12 LUFS.")
 
+    if has_narration and has_music and has_sfx:
+        return (
+            f"[1:a]loudnorm=I={voice_target}:TP=-1.5:LRA=11,asplit=2[voice][voice_sc];"
+            f"[2:a]volume={music_volume}[music];"
+            "[music][voice_sc]sidechaincompress=threshold=0.025:ratio=8:attack=20:release=350[ducked];"
+            f"[3:a]volume={sfx_volume}[sfx];"
+            "[voice][ducked][sfx]amix=inputs=3:duration=first:dropout_transition=2,alimiter=limit=0.95[aout]"
+        )
+    if has_narration and has_sfx:
+        return (
+            f"[1:a]loudnorm=I={voice_target}:TP=-1.5:LRA=11[voice];"
+            f"[2:a]volume={sfx_volume}[sfx];"
+            "[voice][sfx]amix=inputs=2:duration=first:dropout_transition=2,alimiter=limit=0.95[aout]"
+        )
     if has_narration and has_music:
         return (
             f"[1:a]loudnorm=I={voice_target}:TP=-1.5:LRA=11,asplit=2[voice][voice_sc];"
@@ -181,15 +199,17 @@ def _audio_filter_complex(
             "alimiter=limit=0.95[aout]"
         )
     if has_narration:
+        return f"[1:a]loudnorm=I={voice_target}:TP=-1.5:LRA=11,alimiter=limit=0.95[aout]"
+    if has_music and has_sfx:
         return (
-            f"[1:a]loudnorm=I={voice_target}:TP=-1.5:LRA=11,"
-            "alimiter=limit=0.95[aout]"
+            f"[1:a]volume={music_volume}[music];"
+            f"[2:a]volume={sfx_volume}[sfx];"
+            "[music][sfx]amix=inputs=2:duration=longest,alimiter=limit=0.95[aout]"
         )
     if has_music:
-        return (
-            f"[1:a]volume={music_volume},loudnorm=I=-20:TP=-1.5:LRA=11,"
-            "alimiter=limit=0.95[aout]"
-        )
+        return f"[1:a]volume={music_volume},loudnorm=I=-20:TP=-1.5:LRA=11,alimiter=limit=0.95[aout]"
+    if has_sfx:
+        return f"[1:a]volume={sfx_volume},alimiter=limit=0.95[aout]"
     raise ValueError("At least one audio input is required.")
 
 
@@ -200,6 +220,7 @@ def render_storyboard(
     font_path: str | None = None,
     captions_path: str | Path | None = None,
     music_path: str | Path | None = None,
+    sfx_path: str | Path | None = None,
 ) -> Path:
     validate_storyboard(storyboard)
     settings = storyboard.get("settings", {})
@@ -254,11 +275,17 @@ def render_storyboard(
                 raise FileNotFoundError(music_file)
             command += ["-stream_loop", "-1", "-i", str(music_file)]
             audio_inputs += 1
+        if sfx_path:
+            sfx_file = Path(sfx_path)
+            if not sfx_file.is_file():
+                raise FileNotFoundError(sfx_file)
+            command += ["-i", str(sfx_file)]
+            audio_inputs += 1
         if audio_inputs:
             command += [
                 "-map", "0:v:0",
                 "-filter_complex",
-                _audio_filter_complex(bool(narration), bool(music_path), settings),
+                _audio_filter_complex(bool(narration), bool(music_path), settings, has_sfx=bool(sfx_path)),
                 "-map", "[aout]", "-shortest",
             ]
         command += [

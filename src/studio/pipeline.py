@@ -26,6 +26,7 @@ def produce_video(
     language: str = "hi",
     device: str = "cpu",
     caption_style: str | None = None,
+    sound_effects: bool = True,
 ) -> dict[str, Any]:
     """Generate dialogue audio, align captions, render MP4 and write a technical QC report."""
     output = Path(output_path)
@@ -56,6 +57,12 @@ def produce_video(
         max_words=1 if effective_caption_style == "word_pop" else 5,
     )
     convert_srt_to_vtt(captions_path, vtt_path)
+    sfx_path = None
+    if sound_effects and storyboard.get("settings", {}).get("sfx_events"):
+        from .sfx import render_sfx_bed
+        sfx_path = output.with_name(f"{output.stem}.sfx.wav")
+        duration = max(float(scene["end"]) for scene in storyboard["scenes"])
+        render_sfx_bed(storyboard["settings"]["sfx_events"], sfx_path, duration)
     render_storyboard(
         storyboard,
         output,
@@ -63,6 +70,7 @@ def produce_video(
         font_path=font_path,
         captions_path=captions_path,
         music_path=music_path,
+        sfx_path=sfx_path,
     )
     settings = storyboard.get("settings", {})
     report = quality_report(
@@ -75,6 +83,7 @@ def produce_video(
     result = {
         "video": str(output),
         "voice": str(voice_path),
+        "sound_effects": str(sfx_path) if sfx_path else None,
         "captions": str(captions_path),
         "captions_vtt": str(vtt_path),
         "alignment": alignment,

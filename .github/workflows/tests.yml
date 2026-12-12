@@ -20,12 +20,15 @@ jobs:
       - run: aivs blender-check --help
       - run: aivs blender-render --help
       - run: aivs caption-styles
+      - run: aivs visual-styles
+      - run: aivs studio --help
       - run: ruff check src tests scripts
       - run: pytest -q
       - run: python -m compileall -q src
       - run: python -m json.tool schemas/storyboard.schema.json > /dev/null
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: aivs validate-story examples/storyboard_demo.json
+      - run: python scripts/render_character_demo.py
       - run: aivs render examples/storyboard_demo.json --out /tmp/aivs-demo.mp4
       - run: aivs qc /tmp/aivs-demo.mp4 --width 720 --height 1280 --fps 24
       - run: ffmpeg -hide_banner -loglevel error -y -f lavfi -i "sine=frequency=440:duration=2" -ac 1 -ar 44100 /tmp/aivs-voice.wav

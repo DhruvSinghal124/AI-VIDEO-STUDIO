@@ -1,0 +1,280 @@
+"""Topic-to-production planning with a local Ollama model and upload metadata packaging.
+
+The planner creates original scripts and motion-graphics storyboards. It does not
+claim that hooks are viral or that text-only graphics are equivalent to generated footage.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import zipfile
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
+
+from .character_assets import create_character_assets
+from .storyboard import validate_storyboard
+from .style_registry import get_style
+
+EMOTIONS = {"neutral", "warm", "sad", "suspense", "excited", "angry", "comedic"}
+SPEAKERS = {"narrator", "character_male", "character_female"}
+PALETTES = [
+    ("#101827", "#F4B942"), ("#17233B", "#E07A5F"),
+    ("#102A2A", "#62C6B8"), ("#241B35", "#C6A0F6"),
+]
+
+
+def _prompt(topic: str, language: str, audience: str, tone: str, duration: int) -> str:
+    return f"""You are a Hindi-first short-form story producer. Create an ORIGINAL {duration}-second
+vertical short about: {topic!r}. Language: {language}. Audience: {audience}. Tone: {tone}.
+Return ONLY valid JSON with keys:
+title (short), hook (one spoken opening line that earns attention honestly),
+segments (6-12 objects: speaker narrator|character_male|character_female,
+emotion neutral|warm|sad|suspense|excited|angry|comedic, text in {language},
+pause_after_ms integer 0-900), scenes (6-10 objects: text short enough for a
+vertical screen, background hex color), description (2-3 sentences), hashtags
+(array of 5-8 strings), thumbnail_text (2-5 words), pinned_comment (one question),
+and beats (array of 3-5 story beats). Start with a concrete curiosity gap, deliver
+payoff, avoid fake claims, fabricated facts, engagement bait and copied catchphrases.
+Keep spoken dialogue natural and concise. Every segment must be original.
+Do not include markdown fences or any text outside JSON."""
+
+
+def _extract_json(raw: str) -> dict[str, Any]:
+    text = raw.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^\`\`\`(?:json)?\s*|\s*\`\`\`$", "", text, flags=re.IGNORECASE)
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("Local model did not return a JSON object.")
+    value = json.loads(text[start:end + 1])
+    if not isinstance(value, dict):
+        raise TypeError("Topic plan must be a JSON object.")
+    return value
+
+
+def generate_plan(topic: str, *, model: str = "llama3.2:3b", language: str = "Hindi/Hinglish",
+                  audience: str = "18-30", tone: str = "curiosity and suspense",
+                  duration: int = 45) -> dict[str, Any]:
+    """Generate a structured short plan using a locally installed Ollama model."""
+    if not topic.strip():
+        raise ValueError("Topic cannot be empty.")
+    if duration not in {30, 45, 60}:
+        raise ValueError("Duration must be 30, 45 or 60 seconds.")
+    executable = shutil.which("ollama")
+    if not executable:
+        raise RuntimeError("Ollama is not installed or not on PATH. Install Ollama and pull a model first.")
+    check = subprocess.run([executable, "list"], capture_output=True, text=True, check=False)
+    if check.returncode:
+        raise RuntimeError(check.stderr.strip() or "Could not query Ollama models.")
+    if model not in check.stdout:
+        raise RuntimeError(f"Ollama model {model!r} is not installed. Run: ollama pull {model}")
+    result = subprocess.run(
+        [executable, "run", model, _prompt(topic, language, audience, tone, duration)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        timeout=600, check=False,
+    )
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or "Ollama generation failed.")
+    plan = _extract_json(result.stdout)
+    _validate_plan(plan)
+    plan["topic"] = topic
+    plan["language"] = language
+    plan["duration_target_seconds"] = duration
+    plan["model"] = model
+    return plan
+
+
+def _validate_plan(plan: dict[str, Any]) -> None:
+    required = ("title", "hook", "segments", "scenes", "description", "hashtags", "thumbnail_text")
+    missing = [key for key in required if key not in plan]
+    if missing:
+        raise ValueError(f"Topic plan is missing: {', '.join(missing)}")
+    if not isinstance(plan["segments"], list) or not plan["segments"]:
+        raise ValueError("Topic plan must contain dialogue segments.")
+    if not isinstance(plan["scenes"], list) or len(plan["scenes"]) < 3:
+        raise ValueError("Topic plan must contain at least three scenes.")
+    for i, segment in enumerate(plan["segments"], 1):
+        if not isinstance(segment, dict) or not str(segment.get("text", "")).strip():
+            raise ValueError(f"Dialogue segment {i} has no text.")
+        if segment.get("speaker", "narrator") not in SPEAKERS:
+            raise ValueError(f"Dialogue segment {i} has an unsupported speaker.")
+        if segment.get("emotion", "neutral") not in EMOTIONS:
+            raise ValueError(f"Dialogue segment {i} has an unsupported emotion.")
+        pause = segment.get("pause_after_ms", 0)
+        if isinstance(pause, bool) or not isinstance(pause, int) or not 0 <= pause <= 5000:
+            raise ValueError(f"Dialogue segment {i} pause_after_ms must be an integer from 0 to 5000.")
+    for i, scene in enumerate(plan["scenes"], 1):
+        if not isinstance(scene, dict) or not str(scene.get("text", "")).strip():
+            raise ValueError(f"Scene {i} has no on-screen text.")
+        background = scene.get("background")
+        if background is not None and (
+            not isinstance(background, str) or re.fullmatch(r"#[0-9a-fA-F]{6}", background) is None
+        ):
+            raise ValueError(f"Scene {i} background must be a six-digit hex color.")
+    if not isinstance(plan["hashtags"], list) or not all(isinstance(tag, str) for tag in plan["hashtags"]):
+        raise ValueError("Topic plan hashtags must be a list of strings.")
+    if not isinstance(plan["thumbnail_text"], str) or not plan["thumbnail_text"].strip():
+        raise ValueError("Topic plan thumbnail_text must be a non-empty string.")
+
+
+def _thumbnail(path: Path, text: str, accent: str) -> None:
+    image = Image.new("RGB", (1280, 720), "#101827")
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((70, 70, 1210, 650), radius=38, outline=accent, width=8)
+    font_path = next((p for p in (
+        "C:/Windows/Fonts/Nirmala.ttf", "C:/Windows/Fonts/mangal.ttf", "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    ) if Path(p).is_file()), None)
+    font = ImageFont.truetype(font_path, 82) if font_path else ImageFont.load_default()
+    words = text[:48]
+    try:
+        draw.multiline_text(
+            (140, 270), words, fill="#FFFFFF", font=font, spacing=18,
+            stroke_width=2, stroke_fill="#101827",
+        )
+    except UnicodeEncodeError:
+        draw.multiline_text(
+            (140, 270), "YOUR NEXT SHORT", fill="#FFFFFF",
+            font=ImageFont.load_default(),
+        )
+    image.save(path, quality=92)
+
+
+def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = "suspense") -> dict[str, str]:
+    """Write validated dialogue, storyboard, metadata pack and a simple thumbnail concept."""
+    _validate_plan(plan)
+    root = Path(project_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    source = root / "source"
+    source.mkdir(parents=True, exist_ok=True)
+    duration = int(plan.get("duration_target_seconds", 45))
+    visual_style = get_style(style)
+    scenes = plan["scenes"]
+    scene_duration = duration / len(scenes)
+    width, height, fps = 720, 1280, 24
+    rendered_scenes = []
+    asset_root = root / "assets" / "characters"
+    roles = sorted({str(segment.get("speaker", "narrator")) for segment in plan["segments"]})
+    characters = {role: create_character_assets(asset_root, role) for role in roles}
+    segments = plan["segments"]
+    for index, scene in enumerate(scenes):
+        start, end = index * scene_duration, (index + 1) * scene_duration
+        background = visual_style["backgrounds"][index % len(visual_style["backgrounds"])]
+        accent = visual_style["accent"]
+        text = str(scene["text"]).strip()[:90]
+        speaker = str(segments[min(index, len(segments) - 1)].get("speaker", "narrator"))
+        character = characters.get(speaker, characters[roles[0]])
+        character_objects = [
+            {"type": "image", "id": f"{speaker}_body", "path": character["body"],
+             "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",
+             "keyframes": [{"t": 0, "y": 570}, {"t": 0.5, "y": 560, "ease": "ease_in_out"}, {"t": 1, "y": 570}]},
+            {"type": "image", "id": f"{speaker}_left_arm", "path": character["left_arm"],
+             "x": 188, "y": 735, "w": 90, "h": 210, "fit": "contain", "pivot": [52, 30],
+             "rotation": -8, "keyframes": [{"t": 0, "rotation": -8}, {"t": 0.5, "rotation": 24, "ease": "ease_in_out"}, {"t": 1, "rotation": -8}]},
+            {"type": "image", "id": f"{speaker}_right_arm", "path": character["right_arm"],
+             "x": 422, "y": 735, "w": 90, "h": 210, "fit": "contain", "pivot": [52, 30],
+             "rotation": 8, "keyframes": [{"t": 0, "rotation": 8}, {"t": 0.5, "rotation": -22, "ease": "ease_in_out"}, {"t": 1, "rotation": 8}]},
+            {"type": "image", "path": character["mouth_open"], "x": 230, "y": 570, "w": 260, "h": 555,
+             "fit": "contain", "opacity": 0,
+             "keyframes": [{"t": 0, "opacity": 0}, {"t": 0.12, "opacity": 255}, {"t": 0.22, "opacity": 0}, {"t": 0.34, "opacity": 255}, {"t": 0.46, "opacity": 0}, {"t": 0.58, "opacity": 255}, {"t": 0.70, "opacity": 0}, {"t": 0.82, "opacity": 255}, {"t": 1, "opacity": 0}]},
+        ]
+        rendered_scenes.append({
+            "start": round(start, 3), "end": round(end, 3), "background": scene.get("background", background),
+            "objects": [
+                {"type": "rect", "x": 54, "y": 300, "w": 612, "h": 5, "fill": accent,
+                 "keyframes": [{"t": 0, "w": 0}, {"t": 1, "w": 612, "ease": "ease_out"}]},
+                *character_objects,
+                {"type": "text", "x": 360, "y": 360, "text": text, "font_size": 40,
+                 "fill": "#FFFFFF", "anchor": "mm",
+                 "keyframes": [{"t": 0, "y": 420, "opacity": 0}, {"t": 0.35, "y": 360, "opacity": 255, "ease": "ease_out"}]},
+                {"type": "text", "x": 360, "y": 1180, "text": str(plan["title"])[:48],
+                 "font_size": 22, "fill": accent, "anchor": "mm"},
+            ],
+        })
+    sfx_events = []
+    for index, scene in enumerate(rendered_scenes):
+        sfx_events.append({"type": "whoosh", "start": max(0.0, float(scene["start"]) - 0.12), "duration": 0.45})
+        if index == len(rendered_scenes) - 1:
+            sfx_events.append({"type": "chime", "start": max(0.0, float(scene["end"]) - 0.8), "duration": 0.8})
+        elif index > 0:
+            sfx_events.append({"type": "impact", "start": float(scene["start"]), "duration": 0.5})
+    storyboard = {"title": plan["title"], "settings": {
+        "width": width, "height": height, "fps": fps, "crf": 20,
+        "caption_style": visual_style["caption_style"], "caption_position": "bottom",
+        "sfx_events": sfx_events, "sfx_volume": 0.45,
+    }, "scenes": rendered_scenes}
+    validate_storyboard(storyboard)
+    dialogue = {"title": plan["title"], "language": "hi-IN", "segments": plan["segments"]}
+    storyboard_path, dialogue_path = source / "storyboard.json", source / "dialogue.json"
+    storyboard_path.write_text(json.dumps(storyboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    dialogue_path.write_text(json.dumps(dialogue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    hashtags = [tag if str(tag).startswith("#") else f"#{tag}" for tag in plan["hashtags"]]
+    metadata = {
+        "visual_style": style, "visual_style_label": visual_style["label"],
+        "title_options": [str(plan["title"]), str(plan["hook"])[:90]],
+        "description": plan["description"], "hashtags": hashtags,
+        "pinned_comment": plan.get("pinned_comment", ""),
+        "hook": plan["hook"], "story_beats": plan.get("beats", []),
+        "thumbnail_text": plan["thumbnail_text"],
+        "disclaimer": "These are creative suggestions, not a guarantee of reach, views or virality. Review claims and platform policies before posting.",
+    }
+    metadata_path = root / "upload_pack.json"
+    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    thumb_path = root / "thumbnail_concept.jpg"
+    _thumbnail(thumb_path, str(plan["thumbnail_text"]), visual_style["accent"])
+    plan_path = root / "topic_plan.json"
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"storyboard": str(storyboard_path), "dialogue": str(dialogue_path),
+            "upload_pack": str(metadata_path), "thumbnail": str(thumb_path), "plan": str(plan_path)}
+
+
+
+def package_delivery(project_dir: str | Path, video_path: str | Path, result: dict[str, Any]) -> dict[str, str]:
+    """Create a reproducible delivery folder, SHA-256 manifest and ZIP project bundle."""
+    root = Path(project_dir)
+    delivery = root / "delivery"
+    delivery.mkdir(parents=True, exist_ok=True)
+    candidates = {
+        "final_video.mp4": Path(video_path),
+        "captions.srt": Path(result.get("captions", "")),
+        "captions.vtt": Path(result.get("captions_vtt", "")),
+        "voice.mp3": Path(result.get("voice", "")),
+        "sound_effects.wav": Path(result.get("sound_effects") or ""),
+        "technical_qc.json": Path(result.get("qc_report", "")),
+        "upload_pack.json": root / "upload_pack.json",
+        "thumbnail_concept.jpg": root / "thumbnail_concept.jpg",
+        "topic_plan.json": root / "topic_plan.json",
+    }
+    copied: list[Path] = []
+    for name, source in candidates.items():
+        if str(source) and source.is_file():
+            destination = delivery / name
+            if source.resolve() != destination.resolve():
+                shutil.copy2(source, destination)
+            copied.append(destination)
+    manifest = {
+        "format_version": 1,
+        "video": str(Path(video_path).name),
+        "files": [
+            {"path": path.relative_to(root).as_posix(),
+             "size_bytes": path.stat().st_size,
+             "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+            for path in sorted(copied)
+        ],
+        "notes": [
+            "Generated locally from the saved topic plan and source storyboard.",
+            "Review visual quality, Hindi pronunciation, caption timing and factual claims before publishing.",
+        ],
+    }
+    manifest_path = delivery / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    bundle_path = root / "project_bundle.zip"
+    with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(root.rglob("*")):
+            if path.is_file() and path != bundle_path:
+                archive.write(path, path.relative_to(root).as_posix())
+    return {"bundle": str(bundle_path), "manifest": str(manifest_path)}

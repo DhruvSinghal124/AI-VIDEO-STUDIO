@@ -72,6 +72,36 @@ aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 
 `voice-audition` creates audition JSON files by default; add `--render` to synthesize one MP3 for each configured speaker/emotion combination. This requires the optional Edge TTS dependency and network access. Voice IDs must be checked by an actual audition; rate/pitch presets are not true emotion acting. The editable pronunciation dictionary is documented in [Hindi/Hinglish pronunciation lexicon](docs/PRONUNCIATION_LEXICON.md). Always listen to the resulting voice; a generated file is not automatically natural or upload-ready.
 
+### Local web studio
+
+For a browser-based interface, install the optional UI extra and start the local-only app:
+
+```powershell
+pip install -e ".[ui,voice,audio]"
+aivs studio
+```
+
+Open the local address printed by Gradio. The server binds to 127.0.0.1 and does not create a public share link.
+
+### One-topic production workflow
+
+Install the local planner and optional voice/audio dependencies:
+
+```powershell
+ollama pull llama3.2:3b
+pip install -e ".[dev,voice,audio]"
+aivs visual-styles
+aivs auto "A mystery in an Indian hostel" --out outputs/hostel.mp4 --visual-style cutout_puppet
+```
+
+The workflow creates reusable procedural 2D puppet parts (body, arms and mouth),
+simple arm/idle/talking-mouth animation, an executable visual preset, dialogue,
+storyboard, MP4, captions, thumbnail concept, upload metadata, SHA-256 manifest and
+a ZIP project bundle. Story beats also receive original procedural whoosh, impact and ending-chime sound effects, mixed under narration and ducked background music. The puppet assets are generated with Pillow on CPU; this is a
+lightweight 2D fallback, not diffusion-generated artwork, full IK or phoneme-accurate
+lip-sync. See [executable visual styles](docs/EXECUTABLE_STYLES.md) and
+[topic-to-upload workflow](docs/TOPIC_TO_UPLOAD.md).
+
 ## Implemented
 - FFprobe media metadata inspection and FFmpeg contact sheets.
 - Batch intake reporting for 12 references.
