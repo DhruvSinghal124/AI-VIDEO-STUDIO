@@ -132,7 +132,24 @@ def _draw_image_layer(canvas: Image.Image, obj: dict[str, Any], state: dict[str,
         alpha = resized.getchannel("A").point(lambda value: int(value * opacity / 255))
         resized.putalpha(alpha)
     rotation = float(state.get("rotation", 0))
-    if rotation:
+    pivot = state.get("pivot")
+    if rotation and pivot is not None:
+        # Rotate this cut-out around a local joint pivot without clipping the limb.
+        pivot_x, pivot_y = float(pivot[0]), float(pivot[1])
+        radius = math.ceil(math.hypot(max(pivot_x, width - pivot_x), max(pivot_y, height - pivot_y))) + 2
+        side = radius * 2 + 2
+        part_layer = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        part_layer.alpha_composite(resized, (radius - int(round(pivot_x)), radius - int(round(pivot_y))))
+        part_layer = part_layer.rotate(
+            rotation,
+            resample=Image.Resampling.BICUBIC,
+            center=(radius, radius),
+            expand=False,
+        )
+        x = int(round(x + pivot_x - radius))
+        y = int(round(y + pivot_y - radius))
+        resized = part_layer
+    elif rotation:
         resized = resized.rotate(rotation, resample=Image.Resampling.BICUBIC, expand=True)
         x -= (resized.width - width) // 2
         y -= (resized.height - height) // 2
