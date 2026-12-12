@@ -1,0 +1,24 @@
+{
+  "title": "Voice-first dialogue demo",
+  "language": "hi-IN",
+  "segments": [
+    {
+      "speaker": "narrator",
+      "emotion": "suspense",
+      "text": "रात के बारह बज चुके थे। तभी उसके फोन पर एक मैसेज आया।",
+      "pause_after_ms": 350
+    },
+    {
+      "speaker": "character_male",
+      "emotion": "neutral",
+      "text": "घर मत जाना।",
+      "pause_after_ms": 500
+    },
+    {
+      "speaker": "narrator",
+      "emotion": "suspense",
+      "text": "लेकिन मैसेज भेजने वाला… उसके ठीक सामने बैठा था।",
+      "pause_after_ms": 0
+    }
+  ]
+}
