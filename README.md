@@ -92,6 +92,9 @@ ollama pull llama3.2:3b
 pip install -e ".[dev,voice,audio]"
 aivs visual-styles
 aivs auto "A mystery in an Indian hostel" --out outputs/hostel.mp4 --visual-style cutout_puppet
+
+# Optional: AI-generated scene backgrounds via local ComfyUI + SD 1.5
+aivs auto "A mystery in an Indian hostel" --out outputs/hostel-ai.mp4 --comfyui-url http://127.0.0.1:8188 --comfyui-checkpoint "your-sd15-checkpoint.safetensors"
 ```
 
 The workflow creates reusable procedural 2D puppet parts (body, arms and mouth),
