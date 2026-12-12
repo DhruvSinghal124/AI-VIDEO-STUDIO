@@ -96,6 +96,7 @@ def produce_video(
     result = {
         "video": str(output),
         "voice": str(voice_path),
+        "speaker_timings": str(timings_path) if timings_path.is_file() else None,
         "sound_effects": str(sfx_path) if sfx_path else None,
         "lip_sync": {"engine": "rhubarb-phonetic", "cue_count": lipsync_count,
                      "file": str(lipsync_path) if lipsync_payload else None,
