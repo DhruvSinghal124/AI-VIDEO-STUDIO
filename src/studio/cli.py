@@ -122,7 +122,8 @@ def main() -> None:
     auto.add_argument("--duration", type=int, choices=[30, 45, 60], default=45)
     auto.add_argument("--language", default="Hindi/Hinglish")
     auto.add_argument("--audience", default="18-30")
-    auto.add_argument("--style", default="suspense")
+    auto.add_argument("--style", default="curiosity and suspense", help="Story tone")
+    auto.add_argument("--visual-style", default="suspense", help="Executable visual preset: suspense, storybook, paper_atlas, cutout_puppet, cel_epic, chibi, pixel_art, clean_tech")
     auto.add_argument("--whisper-model", default="small", choices=["tiny", "base", "small", "medium"])
     auto.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     auto.add_argument("--music")
@@ -182,7 +183,7 @@ def main() -> None:
             args.topic, model=args.llm_model, language=args.language,
             audience=args.audience, tone=args.style, duration=args.duration,
         )
-        assets = build_assets(plan, project_dir)
+        assets = build_assets(plan, project_dir, style=args.visual_style)
         result = produce_video(
             assets["storyboard"], assets["dialogue"], output,
             profiles_path=args.profiles, music_path=args.music, font_path=args.font,
