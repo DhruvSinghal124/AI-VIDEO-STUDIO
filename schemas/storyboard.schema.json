@@ -36,6 +36,16 @@
         "caption_font_size": {
           "type": "integer",
           "minimum": 12
+        },
+        "music_volume": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "voice_target_lufs": {
+          "type": "number",
+          "minimum": -23,
+          "maximum": -12
         }
       },
       "additionalProperties": true
@@ -167,4 +177,4 @@
     }
   },
   "additionalProperties": true
-}\n
+}
