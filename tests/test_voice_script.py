@@ -7,7 +7,7 @@ from studio.voice_script import load_voice_config, validate_dialogue
 
 def test_dialogue_example_validates():
     config = load_voice_config("config/voice_profiles.json")
-    script = json.loads(open("examples/dialogue_script.json", encoding="utf-8").read())
+    from pathlib import Path\n    script = json.loads(Path("examples/dialogue_script.json").read_text(encoding="utf-8"))
     validate_dialogue(script, config)
 
 
