@@ -28,8 +28,10 @@ This inventory separates verified media metadata, sampled visual analysis, audio
 - [INFERRED]: plausible interpretation, not fully established.
 - [NEED EVIDENCE]: cannot be known from current material.
 
-## Important audio limitation
-All 12 MP4s contain audio streams, but the audio has not been listened to in this analysis pass. Therefore voice type, narration performance, music, ambience, SFX, mix, and exact spoken wording remain **NOT ANALYZED** unless separately marked. Do not use visual captions as a substitute for a verified transcript.
+## Audio analysis status
+A local audio-intelligence command is now available. It extracts listenable WAVs, measures integrated loudness, loudness range, peaks, RMS and silence, and can generate Hindi/Hinglish ASR transcripts with estimated word timings. These outputs must be generated from the private local MP4s. Subjective voice character, emotion, music, ambience, SFX and mix still require a person to listen to every extracted WAV. ASR is not a verified transcript; manually correct it. Do not use visual captions as a substitute for verified speech.
+
+Run: `aivs analyze-reference-audio --input references --output work/reference_audio --model small --language hi --device cpu`.
 
 ## Coverage limitation
 The first eight source videos were previously inspected using eight contact-sheet samples and 64 full-resolution sampled frames in total. The new four were reviewed using 16 evenly spaced frames per video plus FFprobe metadata. This is useful visual style analysis, but it is not exhaustive frame-by-frame animation analysis. Fine motion, lip-sync, and exact cut/transition timing need full playback review.
