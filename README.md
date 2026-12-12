@@ -241,3 +241,13 @@ Topic-generated characters now use reusable facial expression sprites (neutral, 
 ### Hindi lip-sync validation
 
 The production pipeline now keeps Whisper's recognized word timings and compares them with Rhubarb mouth-cue intervals and the intended dialogue. Each render writes a `.lipsync_qa.json` report with speech-timeline coverage, script/transcript similarity, viseme timeline integrity, mouth activity during long pauses, speaker-turn coverage and warnings. The report is also included in the project delivery ZIP. These are heuristic diagnostics, not visual ground truth: Whisper is not forced alignment and Rhubarb's phonetic mode is not a Hindi-specific phoneme oracle. Watch the final MP4 with sound and review the Hindi transcript before publishing.
+
+### Automatic story quality review
+
+Run a standalone review against a topic plan:
+
+```powershell
+aivs critique-story outputs/project/topic_plan.json --model llama3.2:3b
+```
+
+The one-topic `aivs auto` workflow also writes `story_qa.json` automatically. It combines deterministic structure/pacing checks with an optional local Ollama story-editor critique of hook, clarity, causality, character motivation, emotional arc, scene/dialogue match, payoff and originality. The report is included in the project delivery ZIP and shown in the Studio's script preview. The model review is advisory, not a factuality guarantee; read the script and verify cultural context and claims before production.
