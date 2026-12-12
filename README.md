@@ -79,7 +79,7 @@ aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 - Pillow/FFmpeg 2D renderer for text, shapes and local image layers with fit, opacity and rotation.
 - Numeric keyframes with linear/ease-in/ease-out/ease-in-out easing.
 - Pivot-based rotation for transparent image layers, enabling manually keyed 2D cut-out puppet limbs.
-- SRT caption overlays.
+- SRT caption overlays with eight selectable visual themes (`classic_box`, `clean`, `punch`, `word_pop`, `neon`, `comic`, `minimal`, `terminal`) and top/center/bottom safe positioning.
 - Optional Hindi Edge TTS adapter.
 - Optional narration + looped background music mix with voice loudness normalization, automatic music ducking and peak limiting.
 - Technical QC for file, video stream, resolution, frame rate, duration, portrait aspect and required audio.
@@ -108,3 +108,19 @@ Raw MP4s are intentionally not committed to GitHub. Keep them in private local s
 
 ## Privacy and rights
 Never commit credentials, private source media or assets without rights. See [Security and Privacy](docs/SECURITY_AND_PRIVACY.md).
+
+### Caption visual variety
+
+Choose a caption style in storyboard `settings`:
+
+```json
+{
+  "caption_style": "punch",
+  "caption_position": "bottom",
+  "caption_font_size": 48,
+  "caption_safe_margin": 56,
+  "caption_max_lines": 2
+}
+```
+
+Available themes: `classic_box`, `clean`, `punch`, `word_pop`, `neon`, `comic`, `minimal`, and `terminal`. Use `word_pop` with word-level SRT cues; the alignment command groups words into short phrase cues by default. List styles with `aivs caption-styles`.
