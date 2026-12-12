@@ -9,7 +9,7 @@ from collections.abc import Mapping
 def validate_pronunciation_lexicon(lexicon: object) -> dict[str, str]:
     """Validate a mapping of written forms to spoken forms."""
     if not isinstance(lexicon, dict):
-        raise ValueError("Pronunciation lexicon must be a JSON object.")
+        raise TypeError("Pronunciation lexicon must be a JSON object.")
     cleaned: dict[str, str] = {}
     for written, spoken in lexicon.items():
         if not isinstance(written, str) or not written.strip():
