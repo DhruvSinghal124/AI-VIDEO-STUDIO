@@ -260,7 +260,7 @@ def render_storyboard(
             command += [
                 "-map", "0:v:0",
                 "-filter_complex",
-                _audio_filter_complex(bool(narration), bool(music_path), bool(sfx_path), settings),
+                _audio_filter_complex(bool(narration), bool(music_path), settings, has_sfx=bool(sfx_path)),
                 "-map", "[aout]", "-shortest",
             ]
         command += [
