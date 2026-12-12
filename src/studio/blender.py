@@ -95,7 +95,7 @@ scene.render.filepath = config["output"]
 if config["engine"] == "CYCLES":
     scene.cycles.device = "CPU"
 bpy.ops.render.render(animation=True)
-""" % json.dumps(json.dumps(config))
+""".format(json.dumps(json.dumps(config)))
     with tempfile.NamedTemporaryFile("w", suffix=".py", encoding="utf-8", delete=False) as handle:
         handle.write(script)
         script_path = Path(handle.name)
