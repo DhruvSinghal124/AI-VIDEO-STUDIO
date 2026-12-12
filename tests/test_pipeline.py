@@ -45,10 +45,12 @@ def test_produce_video_runs_voice_alignment_render_and_qc(tmp_path: Path, monkey
     )
 
     assert calls == ["voice", "alignment", ("render", "punch"), "qc"]
+    assert alignment_options[0]["max_words"] == 5
     assert result["technical_pass"] is True
     assert Path(result["video"]).is_file()
     assert Path(result["voice"]).is_file()
     assert Path(result["captions"]).is_file()
+    assert Path(result["captions_vtt"]).is_file()
     assert Path(result["qc_report"]).is_file()
 
 
