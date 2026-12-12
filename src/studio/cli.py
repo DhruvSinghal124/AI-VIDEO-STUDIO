@@ -75,6 +75,8 @@ def main() -> None:
     align.add_argument("--max-words", type=int, default=5)
     align.add_argument("--max-chars", type=int, default=32)
 
+    caption_styles = sub.add_parser("caption-styles", help="List available caption visual themes")
+
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
     qc.add_argument("video")
     qc.add_argument("--width", type=int)
@@ -119,6 +121,9 @@ def main() -> None:
             device=args.device, max_words=args.max_words, max_chars=args.max_chars,
         )
         _write_json(result)
+    elif args.command == "caption-styles":
+        from .caption_styles import CAPTION_STYLES
+        _write_json(CAPTION_STYLES)
     elif args.command == "qc":
         _write_json(
             quality_report(args.video, args.width, args.height, args.fps, args.require_audio),
