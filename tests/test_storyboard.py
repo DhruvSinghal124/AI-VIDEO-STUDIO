@@ -120,3 +120,13 @@ def test_invalid_puppet_pivots_are_rejected(pivot):
     }
     with pytest.raises(StoryboardError, match="pivot"):
         validate_storyboard(story)
+
+@pytest.mark.parametrize(
+    "key,value",
+    [("music_volume", 1.5), ("voice_target_lufs", -40), ("music_volume", math.inf)],
+)
+def test_invalid_audio_mix_settings_are_rejected(key, value):
+    story = valid_story()
+    story["settings"][key] = value
+    with pytest.raises(StoryboardError, match="Render setting"):
+        validate_storyboard(story)
