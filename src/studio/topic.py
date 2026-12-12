@@ -249,7 +249,7 @@ def build_assets(
                            {"t": 0.19, "opacity": 0}, {"t": 0.73, "opacity": 255},
                            {"t": 0.76, "opacity": 0}, {"t": 1, "opacity": 0}]},
             {"type": "image", "id": f"{speaker}_mouth", "path": character["visemes"]["X"],
-             "viseme_paths": character["visemes"], "x": 230, "y": 570, "w": 260, "h": 555,
+             "viseme_paths": character["visemes"], "speaker": speaker, "x": 230, "y": 570, "w": 260, "h": 555,
              "fit": "contain", "keyframes": [{"t": 0, "path": character["visemes"]["X"]}]},
         ])
         rendered_scenes.append({
