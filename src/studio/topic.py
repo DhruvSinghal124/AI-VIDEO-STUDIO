@@ -115,7 +115,16 @@ def _thumbnail(path: Path, text: str, accent: str) -> None:
     ) if Path(p).is_file()), None)
     font = ImageFont.truetype(font_path, 82) if font_path else ImageFont.load_default()
     words = text[:48]
-    try:\n        draw.multiline_text((140, 270), words, fill="#FFFFFF", font=font, spacing=18, stroke_width=2, stroke_fill="#101827")\n    except UnicodeEncodeError:\n        draw.multiline_text((140, 270), "YOUR NEXT SHORT", fill="#FFFFFF", font=ImageFont.load_default())
+    try:
+        draw.multiline_text(
+            (140, 270), words, fill="#FFFFFF", font=font, spacing=18,
+            stroke_width=2, stroke_fill="#101827",
+        )
+    except UnicodeEncodeError:
+        draw.multiline_text(
+            (140, 270), "YOUR NEXT SHORT", fill="#FFFFFF",
+            font=ImageFont.load_default(),
+        )
     image.save(path, quality=92)
 
 
