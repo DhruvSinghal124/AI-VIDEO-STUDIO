@@ -96,14 +96,16 @@ def render_dialogue(
                 spoken_text, speaker["voice"], emotion["rate"], emotion["pitch"], part
             )
             rendered.append(part)
-            probe = subprocess.run(
-                [ffprobe, "-v", "error", "-show_entries", "format=duration",
-                 "-of", "default=noprint_wrappers=1:nokey=1", str(part)],
-                capture_output=True, text=True, check=False,
+            probe = await asyncio.create_subprocess_exec(
+                ffprobe, "-v", "error", "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1", str(part),
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
             )
+            probe_stdout, probe_stderr = await probe.communicate()
             if probe.returncode:
-                raise RuntimeError(probe.stderr.strip() or "Could not inspect generated speech duration.")
-            speech_duration = float(probe.stdout.strip())
+                raise RuntimeError(probe_stderr.decode("utf-8", errors="replace")
+                                   or "Could not inspect generated speech duration.")
+            speech_duration = float(probe_stdout.decode("utf-8").strip())
             timings.append({
                 "speaker": segment.get("speaker", "narrator"),
                 "start": round(cursor, 4), "end": round(cursor + speech_duration, 4),
