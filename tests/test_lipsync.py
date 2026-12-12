@@ -34,15 +34,19 @@ def test_rhubarb_output_is_normalized(monkeypatch, tmp_path):
     output = tmp_path / "voice.lipsync.json"
 
     def fake_run(command, **kwargs):
+        class Result:
+            returncode = 0
+            stderr = ""
+        if Path(command[0]).endswith("ffmpeg"):
+            Path(command[-1]).write_bytes(b"wav")
+            return Result()
         output.write_text(json.dumps({"mouthCues": [
             {"start": 0, "end": 0.1, "value": "a"},
             {"start": 0.1, "end": 0.2, "value": "D"},
         ]}), encoding="utf-8")
-        class Result:
-            returncode = 0
-            stderr = ""
         assert "-r" in command and "phonetic" in command
         assert "-f" in command and "json" in command
+        assert str(command[-1]).endswith("dialogue.wav")
         return Result()
 
     monkeypatch.setattr(lipsync.shutil, "which", lambda _: "rhubarb")
