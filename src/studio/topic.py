@@ -105,9 +105,21 @@ def _validate_plan(plan: dict[str, Any]) -> None:
             raise ValueError(f"Dialogue segment {i} has an unsupported speaker.")
         if segment.get("emotion", "neutral") not in EMOTIONS:
             raise ValueError(f"Dialogue segment {i} has an unsupported emotion.")
+        pause = segment.get("pause_after_ms", 0)
+        if isinstance(pause, bool) or not isinstance(pause, int) or not 0 <= pause <= 5000:
+            raise ValueError(f"Dialogue segment {i} pause_after_ms must be an integer from 0 to 5000.")
     for i, scene in enumerate(plan["scenes"], 1):
         if not isinstance(scene, dict) or not str(scene.get("text", "")).strip():
             raise ValueError(f"Scene {i} has no on-screen text.")
+        background = scene.get("background")
+        if background is not None and (
+            not isinstance(background, str) or re.fullmatch(r"#[0-9a-fA-F]{6}", background) is None
+        ):
+            raise ValueError(f"Scene {i} background must be a six-digit hex color.")
+    if not isinstance(plan["hashtags"], list) or not all(isinstance(tag, str) for tag in plan["hashtags"]):
+        raise ValueError("Topic plan hashtags must be a list of strings.")
+    if not isinstance(plan["thumbnail_text"], str) or not plan["thumbnail_text"].strip():
+        raise ValueError("Topic plan thumbnail_text must be a non-empty string.")
 
 
 def _thumbnail(path: Path, text: str, accent: str) -> None:
