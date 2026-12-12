@@ -16,7 +16,7 @@ def _write_json(data: object, path: str | None = None) -> None:
     output = json.dumps(data, ensure_ascii=False, indent=2)
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(output + "\\n", encoding="utf-8")
+        Path(path).write_text(output + "\n", encoding="utf-8")
     print(output)
 
 
