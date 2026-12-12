@@ -24,7 +24,7 @@ Before any meaningful task, read:
 ## Production requirements
 - Create original stories, scripts, characters, environments, UI, compositions and shot sequences. Never reproduce a reference video shot-for-shot or copy distinctive characters, logos, dialogue, or brand assets.
 - Match high-level visual grammar only; use the relevant style profile and note original departures.
-- Use natural spoken Hindi/Hinglish. Audition the entire voice track and fix pronunciation, pacing and emotion.
+- Voice is the first quality gate. Read `docs/VOICE_FIRST_ROADMAP.md` and `docs/VOICE_PIPELINE_IMPLEMENTATION.md`. The selected direction is BOTH narrator and distinct character voices, with ADAPTIVE emotion. Use `aivs voice-script` and `aivs voice-audition` as the initial orchestration tools. Current Edge TTS rate/pitch presets are a baseline, not real emotion conditioning. Do not call the voice natural or approved until a human has listened to it.
 - Captions must be checked against final audio. Do not rely on guessed script timings.
 - Music and SFX must be original or properly licensed.
 - Use free/open-source or genuinely free-tier tools by default. Disclose network, quota, model download, watermark, and hardware limitations. Never incur charges without explicit approval.
