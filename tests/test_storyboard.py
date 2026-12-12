@@ -132,3 +132,22 @@ def test_invalid_audio_mix_settings_are_rejected(key, value):
     story["settings"][key] = value
     with pytest.raises(StoryboardError, match="Render setting"):
         validate_storyboard(story)
+
+
+@pytest.mark.parametrize(
+    "style",
+    ["unknown", "", None],
+)
+def test_invalid_caption_styles_are_rejected(style):
+    story = valid_story()
+    story["settings"]["caption_style"] = style
+    with pytest.raises(StoryboardError, match="caption_style"):
+        validate_storyboard(story)
+
+
+@pytest.mark.parametrize("position", ["left", "bottom-left", ""])
+def test_invalid_caption_positions_are_rejected(position):
+    story = valid_story()
+    story["settings"]["caption_position"] = position
+    with pytest.raises(StoryboardError, match="caption_position"):
+        validate_storyboard(story)
