@@ -107,6 +107,5 @@ def produce_video(
         "technical_pass": report["technical_pass"],
         "qc": report,
     }
-    report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "
-", encoding="utf-8")
+    report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return result
