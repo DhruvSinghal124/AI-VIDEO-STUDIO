@@ -1,0 +1,41 @@
+import json
+
+import pytest
+
+from studio.topic import _extract_json, _validate_plan, build_assets
+
+
+def sample_plan():
+    return {
+        "title": "रात का रहस्य",
+        "hook": "उस रात दरवाज़ा खुद खुला।",
+        "segments": [{"speaker": "narrator", "emotion": "suspense", "text": "उस रात दरवाज़ा खुद खुला।"}],
+        "scenes": [{"text": "रात के बारह बजे"}, {"text": "दरवाज़ा खुला"}, {"text": "लेकिन घर खाली था"}],
+        "description": "एक छोटी मौलिक कहानी।",
+        "hashtags": ["HindiStory", "#Mystery"],
+        "thumbnail_text": "कौन था वहाँ?",
+        "beats": ["शुरुआत", "रहस्य", "खुलासा"],
+    }
+
+
+def test_extract_json_from_fenced_response():
+    assert _extract_json(' ```json\n{"title":"ok"}\n``` ') == {"title": "ok"}
+
+
+def test_validate_rejects_unknown_emotion():
+    plan = sample_plan()
+    plan["segments"][0]["emotion"] = "magical"
+    with pytest.raises(ValueError, match="emotion"):
+        _validate_plan(plan)
+
+
+def test_build_assets_writes_valid_storyboard_and_upload_pack(tmp_path):
+    paths = build_assets(sample_plan(), tmp_path / "demo")
+    assert all((tmp_path / "demo" / name).is_file() for name in (
+        "topic_plan.json", "upload_pack.json", "thumbnail_concept.jpg",
+        "source/storyboard.json", "source/dialogue.json",
+    ))
+    storyboard = json.loads((tmp_path / "demo/source/storyboard.json").read_text(encoding="utf-8"))
+    assert len(storyboard["scenes"]) == 3
+    metadata = json.loads((tmp_path / "demo/upload_pack.json").read_text(encoding="utf-8"))
+    assert metadata["hashtags"] == ["#HindiStory", "#Mystery"]
