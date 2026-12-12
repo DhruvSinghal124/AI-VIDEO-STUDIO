@@ -63,11 +63,13 @@ def test_package_delivery_creates_zip_and_sha256_manifest(tmp_path):
     build_assets(sample_plan(), project, style="clean_tech")
     video = tmp_path / "final.mp4"
     video.write_bytes(b"test-video")
+    (project / "story_qa.json").write_text('{"status":"REVIEW_REQUIRED"}', encoding="utf-8")
     result = package_delivery(project, video, {})
     assert Path(result["bundle"]).is_file()
     manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
     assert manifest["files"]
     assert any(item["path"] == "delivery/final_video.mp4" for item in manifest["files"])
+    assert any(item["path"] == "delivery/story_qa.json" for item in manifest["files"])
     assert len(next(item for item in manifest["files"] if item["path"] == "delivery/final_video.mp4")["sha256"]) == 64
 
 
