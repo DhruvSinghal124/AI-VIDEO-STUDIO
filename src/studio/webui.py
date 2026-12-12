@@ -36,14 +36,20 @@ def prepare_short(
         if voice:
             profiles["speakers"][role]["voice"] = voice
     profiles_path = project_dir / "voice_profiles.json"
-    profiles_path.write_text(json.dumps(profiles, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    if tts_engine == "pocket-hindi":\n        from .pocket_voice import render_pocket_audition_set\n        auditions = render_pocket_audition_set(assets["dialogue"], project_dir / "voice_auditions", profiles_path)\n    else:\n        auditions = render_audition_set(assets["dialogue"], project_dir / "voice_auditions", profiles_path)
+    profiles_path.write_text(json.dumps(profiles, ensure_ascii=False, indent=2) + "
+", encoding="utf-8")
+    if tts_engine == "pocket-hindi":
+        from .pocket_voice import render_pocket_audition_set
+        auditions = render_pocket_audition_set(assets["dialogue"], project_dir / "voice_auditions", profiles_path)
+    else:
+        auditions = render_audition_set(assets["dialogue"], project_dir / "voice_auditions", profiles_path)
     state = {
         "project_dir": str(project_dir),
         "storyboard": assets["storyboard"],
         "dialogue": assets["dialogue"],
         "output": str(root / f"{safe_stem or 'short'}.mp4"),
-        "profiles": str(profiles_path),\n        "tts_engine": tts_engine,
+        "profiles": str(profiles_path),
+        "tts_engine": tts_engine,
     }
     preview = json.dumps({
         "title": plan["title"], "hook": plan["hook"],
@@ -63,7 +69,8 @@ def render_approved_short(state: dict[str, str], approved: bool) -> tuple[str, s
     result = produce_video(
         state["storyboard"], state["dialogue"], output,
         model_size="tiny", language="hi", device="cpu",
-        profiles_path=state.get("profiles", "config/voice_profiles.json"),\n        tts_engine=state.get("tts_engine", "edge"),
+        profiles_path=state.get("profiles", "config/voice_profiles.json"),
+        tts_engine=state.get("tts_engine", "edge"),
     )
     project_dir = Path(state["project_dir"])
     delivery = package_delivery(project_dir, output, result)
@@ -102,7 +109,8 @@ def launch() -> None:
                 )
                 narrator_voice = gr.Dropdown(voice_choices, value=voice_config["speakers"]["narrator"]["voice"], label="Narrator voice")
                 male_voice = gr.Dropdown(voice_choices, value=voice_config["speakers"]["character_male"]["voice"], label="Male character voice")
-                female_voice = gr.Dropdown(voice_choices, value=voice_config["speakers"]["character_female"]["voice"], label="Female character voice")\n                tts_engine = gr.Dropdown(["edge", "pocket-hindi"], value="edge", label="Speech engine")
+                female_voice = gr.Dropdown(voice_choices, value=voice_config["speakers"]["character_female"]["voice"], label="Female character voice")
+                tts_engine = gr.Dropdown(["edge", "pocket-hindi"], value="edge", label="Speech engine")
                 prepare = gr.Button("1. Create story & voice auditions", variant="primary")
                 script = gr.Code(label="Review generated script", language="json")
                 auditions = gr.File(label="Listen to speaker/emotion auditions", file_count="multiple")
