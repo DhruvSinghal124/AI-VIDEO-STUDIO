@@ -188,7 +188,6 @@ def main() -> None:
             assets["storyboard"], assets["dialogue"], output,
             profiles_path=args.profiles, music_path=args.music, font_path=args.font,
             model_size=args.whisper_model, language="hi", device=args.device,
-            caption_style="punch",
         )
         result.update({"project_dir": str(project_dir), "upload_pack": str(project_dir / "upload_pack.json"),
                        "thumbnail_concept": str(project_dir / "thumbnail_concept.jpg")})
