@@ -34,6 +34,17 @@ python scripts/inspect_reference_set.py --input references --output work/referen
 
 The batch script creates metadata and contact sheets; it does not listen to audio or replace human visual analysis. All twelve written visual analyses are stored in [reference_analyses](docs/reference_analyses/), with a dedicated [style profile](docs/styles/) for each video. The eight original analyses used eight sampled frames per video; the four newer analyses used sixteen sampled frames per video.
 
+### Word-synced captions from approved narration
+
+After generating and approving a narration MP3, create short captions using decoder word timestamps:
+
+```powershell
+pip install -e ".[audio]"
+aivs align-audio outputs/narration.mp3 --out outputs/narration.srt --language hi --device cpu
+```
+
+The command writes an SRT and a companion `.alignment.json` report. It uses faster-whisper word timestamp estimates, not forced alignment. Review Hindi transcription, punctuation and cue boundaries before rendering. CPU `int8` is the default; the first run downloads the selected model.
+
 ### Optional local Hindi/Hinglish transcription
 ```powershell
 pip install -e ".[audio]"
@@ -67,9 +78,10 @@ aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 - JSON storyboard validation (scene timing, overlap, gaps, object types, keyframe ranges).
 - Pillow/FFmpeg 2D renderer for text, shapes and local image layers with fit, opacity and rotation.
 - Numeric keyframes with linear/ease-in/ease-out/ease-in-out easing.
+- Pivot-based rotation for transparent image layers, enabling manually keyed 2D cut-out puppet limbs.
 - SRT caption overlays.
 - Optional Hindi Edge TTS adapter.
-- Optional narration + looped background music mix.
+- Optional narration + looped background music mix with voice loudness normalization, automatic music ducking and peak limiting.
 - Technical QC for file, video stream, resolution, frame rate, duration, portrait aspect and required audio.
 - Project scaffolding, pytest suite, Ruff lint and GitHub Actions CI.
 
