@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .alignment import transcribe_audio_to_srt
+from .captions import convert_srt_to_vtt
 from .qc import quality_report
 from .renderer import render_storyboard
 from .storyboard import load_storyboard
@@ -41,6 +42,7 @@ def produce_video(
 
     voice_path = output.with_name(f"{output.stem}.voice.mp3")
     captions_path = output.with_suffix(".srt")
+    vtt_path = output.with_suffix(".vtt")
     report_path = output.with_suffix(".qc.json")
 
     render_dialogue(dialogue_path, voice_path, profiles_path)
@@ -50,7 +52,9 @@ def produce_video(
         model_size=model_size,
         language=language,
         device=device,
+        max_words=1 if caption_style == "word_pop" else 5,
     )
+    convert_srt_to_vtt(captions_path, vtt_path)
     render_storyboard(
         storyboard,
         output,
@@ -71,6 +75,7 @@ def produce_video(
         "video": str(output),
         "voice": str(voice_path),
         "captions": str(captions_path),
+        "captions_vtt": str(vtt_path),
         "alignment": alignment,
         "qc_report": str(report_path),
         "technical_pass": report["technical_pass"],
