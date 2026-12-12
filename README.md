@@ -251,3 +251,7 @@ aivs critique-story outputs/project/topic_plan.json --model llama3.2:3b
 ```
 
 The one-topic `aivs auto` workflow also writes `story_qa.json` automatically. It combines deterministic structure/pacing checks with an optional local Ollama story-editor critique of hook, clarity, causality, character motivation, emotional arc, scene/dialogue match, payoff and originality. The report is included in the project delivery ZIP and shown in the Studio's script preview. The model review is advisory, not a factuality guarantee; read the script and verify cultural context and claims before production.
+
+### Studio preview and editing workflow
+
+The local Studio now shows stage progress, a silent animatic preview, story-quality review, voice auditions, and editable storyboard/dialogue JSON before final rendering. Edited JSON is validated before use. The final export remains gated behind explicit voice-audition approval and returns technical QC plus the Hindi lip-sync QA report. Start with `aivs studio` after installing the `ui` extra.
