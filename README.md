@@ -58,7 +58,7 @@ The optional Edge TTS adapter requires network access and may change availabilit
 - FFmpeg contact-sheet extraction at evenly spaced timestamps.
 - Batch intake report for 12 reference slots.
 - JSON storyboard validation with timing, overlap, and gap checks.
-- Pillow-based 2D renderer for text, rectangles, ellipses, and lines.
+- Pillow-based 2D renderer for text, rectangles, ellipses, lines, and image layers with fit/opacity/rotation.
 - Numeric keyframe interpolation with linear/ease-in/ease-out/ease-in-out easing.
 - Optional SRT caption overlay.
 - Optional Hindi Edge TTS adapter.
