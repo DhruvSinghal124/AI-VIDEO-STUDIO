@@ -1,0 +1,68 @@
+{
+  "title": "A Small Beginning",
+  "settings": {
+    "width": 720,
+    "height": 1280,
+    "fps": 24,
+    "crf": 20
+  },
+  "scenes": [
+    {
+      "start": 0,
+      "end": 3,
+      "background": "#17233b",
+      "objects": [
+        {
+          "type": "ellipse",
+          "x": 280,
+          "y": 500,
+          "w": 160,
+          "h": 160,
+          "fill": "#f6bd60",
+          "keyframes": [
+            {"t": 0, "x": 280, "y": 620, "ease": "ease_out"},
+            {"t": 1, "x": 280, "y": 500}
+          ]
+        },
+        {
+          "type": "text",
+          "x": 360,
+          "y": 850,
+          "text": "हर शुरुआत छोटी होती है",
+          "font_size": 42,
+          "fill": "#ffffff",
+          "anchor": "mm"
+        }
+      ]
+    },
+    {
+      "start": 3,
+      "end": 6,
+      "background": "#25364a",
+      "objects": [
+        {
+          "type": "rect",
+          "x": 90,
+          "y": 420,
+          "w": 540,
+          "h": 220,
+          "radius": 32,
+          "fill": "#e07a5f",
+          "keyframes": [
+            {"t": 0, "x": 90, "y": 520, "ease": "ease_out"},
+            {"t": 1, "x": 90, "y": 420}
+          ]
+        },
+        {
+          "type": "text",
+          "x": 360,
+          "y": 530,
+          "text": "कदम बढ़ाते रहो",
+          "font_size": 48,
+          "fill": "#ffffff",
+          "anchor": "mm"
+        }
+      ]
+    }
+  ]
+}
