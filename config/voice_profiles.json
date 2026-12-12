@@ -50,5 +50,13 @@
     "Human audition is mandatory. Tune presets per voice and script.",
     "Use only voices and recordings you are authorized to use.",
     "Verify all configured voice IDs with a live Edge TTS audition before production; availability may vary."
-  ]
+  ],
+  "pronunciation": {
+    "AI Video Studio": "ए आई वीडियो स्टूडियो",
+    "AI": "ए आई",
+    "YouTube": "यूट्यूब",
+    "Instagram": "इंस्टाग्राम",
+    "Shorts": "शॉर्ट्स",
+    "Reels": "रील्स"
+  }
 }

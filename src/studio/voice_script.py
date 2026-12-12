@@ -13,6 +13,10 @@ from pathlib import Path
 from typing import Any
 
 from .media import require_tool
+from .pronunciation import (
+    apply_pronunciation_lexicon,
+    validate_pronunciation_lexicon,
+)
 
 
 def load_voice_config(path: str | Path) -> dict[str, Any]:
@@ -27,6 +31,9 @@ def load_voice_config(path: str | Path) -> dict[str, Any]:
     for name, emotion in config["emotions"].items():
         if not isinstance(emotion, dict) or "rate" not in emotion or "pitch" not in emotion:
             raise ValueError(f"Emotion {name!r} must define rate and pitch.")
+    config["pronunciation"] = validate_pronunciation_lexicon(
+        config.get("pronunciation", {})
+    )
     return config
 
 
@@ -79,8 +86,11 @@ def render_dialogue(
             speaker = config["speakers"][segment.get("speaker", "narrator")]
             emotion = config["emotions"][segment.get("emotion", "neutral")]
             part = parts_dir / f"speech_{index:03d}.mp3"
+            spoken_text, _ = apply_pronunciation_lexicon(
+                segment["text"], config.get("pronunciation", {})
+            )
             await _synthesize_segment(
-                segment["text"], speaker["voice"], emotion["rate"], emotion["pitch"], part
+                spoken_text, speaker["voice"], emotion["rate"], emotion["pitch"], part
             )
             rendered.append(part)
             pause_ms = segment.get("pause_after_ms", 0)
