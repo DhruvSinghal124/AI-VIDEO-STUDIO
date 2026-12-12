@@ -98,6 +98,38 @@ def validate_storyboard(data: dict[str, Any]) -> None:
         objects = scene.get("objects", [])
         if not isinstance(objects, list):
             raise StoryboardError(f"Scene {number} objects must be a list.")
+        object_ids: set[str] = set()
+        for obj in objects:
+            object_id = obj.get("id")
+            if object_id is not None:
+                if not isinstance(object_id, str) or not object_id.strip():
+                    raise StoryboardError(f"Scene {number} object id must be a non-empty string.")
+                if object_id in object_ids:
+                    raise StoryboardError(f"Scene {number} has duplicate object id {object_id!r}.")
+                object_ids.add(object_id)
+        parent_map: dict[str, str] = {}
+        for obj in objects:
+            parent_id = obj.get("parent")
+            if parent_id is not None:
+                if obj.get("type") != "image" or not isinstance(parent_id, str):
+                    raise StoryboardError(f"Scene {number} rig parts must be image layers with a parent id.")
+                if not isinstance(obj.get("id"), str):
+                    raise StoryboardError(f"Scene {number} rig part with a parent must have an id.")
+                if parent_id not in object_ids:
+                    raise StoryboardError(f"Scene {number} rig parent {parent_id!r} does not exist.")
+                parent_obj = next(item for item in objects if item.get("id") == parent_id)
+                if parent_obj.get("type") != "image":
+                    raise StoryboardError(f"Scene {number} rig parent {parent_id!r} must be an image layer.")
+                parent_map[obj["id"]] = parent_id
+        for object_id in parent_map:
+            visited: set[str] = set()
+            current = object_id
+            while current in parent_map:
+                if current in visited:
+                    raise StoryboardError(f"Scene {number} character rig contains a parent cycle.")
+                visited.add(current)
+                current = parent_map[current]
+
         for object_number, obj in enumerate(objects, start=1):
             label = f"Scene {number} object {object_number}"
             if not isinstance(obj, dict):
