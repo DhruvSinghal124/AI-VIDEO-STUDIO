@@ -19,6 +19,7 @@ jobs:
       - run: aivs analyze-reference-audio --help
       - run: aivs critique-video --help
       - run: aivs critique-story --help
+      - run: aivs critique-story --help
       - run: aivs produce --help
       - run: aivs blender-check --help
       - run: aivs blender-render --help
