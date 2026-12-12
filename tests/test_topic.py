@@ -20,7 +20,7 @@ def sample_plan():
 
 
 def test_extract_json_from_fenced_response():
-    assert _extract_json(' ```json\\n{"title":"ok"}\\n``` ') == {"title": "ok"}
+    assert _extract_json(' ```json\n{"title":"ok"}\n``` ') == {"title": "ok"}
 
 
 def test_validate_rejects_unknown_emotion():
