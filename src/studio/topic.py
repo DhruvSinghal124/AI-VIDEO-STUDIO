@@ -17,8 +17,8 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 from .character_assets import create_character_assets
-from .storyboard import validate_storyboard
 from .rig import solve_two_bone_ik
+from .storyboard import validate_storyboard
 from .style_registry import get_style
 
 EMOTIONS = {"neutral", "warm", "sad", "suspense", "excited", "angry", "comedic"}
