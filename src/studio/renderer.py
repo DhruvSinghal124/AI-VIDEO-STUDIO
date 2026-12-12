@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 from .captions import caption_at, load_srt
 from .caption_styles import draw_caption
 from .media import MediaToolError, require_tool
+from .rig import resolve_rig_states
 from .storyboard import validate_storyboard
 
 
@@ -224,8 +225,10 @@ def render_storyboard(
             draw = ImageDraw.Draw(image, "RGBA")
             local = timestamp - float(scene["start"])
             scene_duration = float(scene["end"]) - float(scene["start"])
-            for obj in scene.get("objects", []):
-                state = _state(obj, local, scene_duration)
+            rigged_states = resolve_rig_states(
+                scene.get("objects", []), local, scene_duration, _state
+            )
+            for obj, state in rigged_states:
                 if obj["type"] == "image":
                     _draw_image_layer(image, obj, state, image_cache)
                 else:
