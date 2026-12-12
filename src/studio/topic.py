@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from .character_assets import create_character_assets
 from .storyboard import validate_storyboard
+from .rig import solve_two_bone_ik
 from .style_registry import get_style
 
 EMOTIONS = {"neutral", "warm", "sad", "suspense", "excited", "angry", "comedic"}
@@ -168,20 +169,37 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
         text = str(scene["text"]).strip()[:90]
         speaker = str(segments[min(index, len(segments) - 1)].get("speaker", "narrator"))
         character = characters.get(speaker, characters[roles[0]])
-        character_objects = [
+        character_objects = []
+        # Two-bone IK is solved at authored gesture poses and sampled into renderer keyframes.
+        for side, shoulder, targets, bend in (
+            ("left", (292.0, 755.0), ((225.0, 835.0), (235.0, 690.0), (225.0, 835.0)), 1),
+            ("right", (428.0, 755.0), ((495.0, 835.0), (485.0, 690.0), (495.0, 835.0)), -1),
+        ):
+            upper_frames, lower_frames = [], []
+            for pose_t, target in zip((0.0, 0.5, 1.0), targets):
+                solved = solve_two_bone_ik(shoulder, target, 76.0, 76.0, bend=bend)
+                upper_frames.append({"t": pose_t, "rotation": solved["shoulder_degrees"],
+                                     "ease": "ease_in_out"})
+                lower_frames.append({"t": pose_t, "rotation": solved["elbow_degrees"],
+                                     "ease": "ease_in_out"})
+            upper_id = f"{speaker}_{side}_upper"
+            character_objects.extend([
+                {"type": "image", "id": upper_id, "path": character[f"{side}_upper"],
+                 "x": shoulder[0] - 12, "y": shoulder[1] - 14, "w": 88, "h": 28,
+                 "fit": "contain", "pivot": [12, 14], "keyframes": upper_frames},
+                {"type": "image", "id": f"{speaker}_{side}_forearm",
+                 "parent": upper_id, "path": character[f"{side}_forearm"],
+                 "x": 88, "y": 14, "w": 88, "h": 28, "fit": "contain",
+                 "pivot": [12, 14], "keyframes": lower_frames},
+            ])
+        character_objects.extend([
             {"type": "image", "id": f"{speaker}_body", "path": character["body"],
              "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",
              "keyframes": [{"t": 0, "y": 570}, {"t": 0.5, "y": 560, "ease": "ease_in_out"}, {"t": 1, "y": 570}]},
-            {"type": "image", "id": f"{speaker}_left_arm", "path": character["left_arm"],
-             "x": 188, "y": 735, "w": 90, "h": 210, "fit": "contain", "pivot": [52, 30],
-             "rotation": -8, "keyframes": [{"t": 0, "rotation": -8}, {"t": 0.5, "rotation": 24, "ease": "ease_in_out"}, {"t": 1, "rotation": -8}]},
-            {"type": "image", "id": f"{speaker}_right_arm", "path": character["right_arm"],
-             "x": 422, "y": 735, "w": 90, "h": 210, "fit": "contain", "pivot": [52, 30],
-             "rotation": 8, "keyframes": [{"t": 0, "rotation": 8}, {"t": 0.5, "rotation": -22, "ease": "ease_in_out"}, {"t": 1, "rotation": 8}]},
-            {"type": "image", "path": character["mouth_open"], "x": 230, "y": 570, "w": 260, "h": 555,
-             "fit": "contain", "opacity": 0,
-             "keyframes": [{"t": 0, "opacity": 0}, {"t": 0.12, "opacity": 255}, {"t": 0.22, "opacity": 0}, {"t": 0.34, "opacity": 255}, {"t": 0.46, "opacity": 0}, {"t": 0.58, "opacity": 255}, {"t": 0.70, "opacity": 0}, {"t": 0.82, "opacity": 255}, {"t": 1, "opacity": 0}]},
-        ]
+            {"type": "image", "id": f"{speaker}_mouth", "path": character["visemes"]["X"],
+             "viseme_paths": character["visemes"], "x": 230, "y": 570, "w": 260, "h": 555,
+             "fit": "contain", "keyframes": [{"t": 0, "path": character["visemes"]["X"]}]},
+        ])
         rendered_scenes.append({
             "start": round(start, 3), "end": round(end, 3), "background": scene.get("background", background),
             "objects": [
