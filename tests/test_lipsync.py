@@ -37,7 +37,7 @@ def test_rhubarb_output_is_normalized(monkeypatch, tmp_path):
         class Result:
             returncode = 0
             stderr = ""
-        if Path(command[0]).endswith("ffmpeg"):
+        if command[0] == "ffmpeg":
             Path(command[-1]).write_bytes(b"wav")
             return Result()
         output.write_text(json.dumps({"mouthCues": [
@@ -49,7 +49,7 @@ def test_rhubarb_output_is_normalized(monkeypatch, tmp_path):
         assert str(command[-1]).endswith("dialogue.wav")
         return Result()
 
-    monkeypatch.setattr(lipsync.shutil, "which", lambda _: "rhubarb")
+    monkeypatch.setattr(lipsync.shutil, "which", lambda name: "ffmpeg" if name == "ffmpeg" else "rhubarb")
     monkeypatch.setattr(lipsync.subprocess, "run", fake_run)
     result = generate_viseme_cues(audio, "नमस्ते", output)
     assert [cue["value"] for cue in result["mouthCues"]] == ["A", "D"]
