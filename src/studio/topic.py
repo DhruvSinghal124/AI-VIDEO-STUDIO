@@ -195,9 +195,9 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
                  "font_size": 22, "fill": accent, "anchor": "mm"},
             ],
         })
-    storyboard = {"title": plan["title"], "settings": {
+    sfx_events = []\n    for index, scene in enumerate(rendered_scenes):\n        sfx_events.append({"type": "whoosh", "start": max(0.0, float(scene["start"]) - 0.12), "duration": 0.45})\n        if index == len(rendered_scenes) - 1:\n            sfx_events.append({"type": "chime", "start": max(0.0, float(scene["end"]) - 0.8), "duration": 0.8})\n        elif index > 0:\n            sfx_events.append({"type": "impact", "start": float(scene["start"]), "duration": 0.5})\n    storyboard = {"title": plan["title"], "settings": {
         "width": width, "height": height, "fps": fps, "crf": 20,
-        "caption_style": visual_style["caption_style"], "caption_position": "bottom",
+        "caption_style": visual_style["caption_style"], "caption_position": "bottom",\n        "sfx_events": sfx_events, "sfx_volume": 0.45,
     }, "scenes": rendered_scenes}
     validate_storyboard(storyboard)
     dialogue = {"title": plan["title"], "language": "hi-IN", "segments": plan["segments"]}
