@@ -78,7 +78,7 @@ aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 - JSON storyboard validation (scene timing, overlap, gaps, object types, keyframe ranges).
 - Pillow/FFmpeg 2D renderer for text, shapes and local image layers with fit, opacity and rotation.
 - Numeric keyframes with linear/ease-in/ease-out/ease-in-out easing.
-- Pivot-based rotation for transparent image layers, enabling manually keyed 2D cut-out puppet limbs.
+- Pivot-based rotation and parent-child transforms for transparent image layers, enabling hierarchical 2D cut-out puppet rigs with manually keyed joints.
 - SRT caption overlays with eight selectable visual themes (`classic_box`, `clean`, `punch`, `word_pop`, `neon`, `comic`, `minimal`, `terminal`) and top/center/bottom safe positioning.
 - Optional Hindi Edge TTS adapter.
 - Optional narration + looped background music mix with voice loudness normalization, automatic music ducking and peak limiting.
