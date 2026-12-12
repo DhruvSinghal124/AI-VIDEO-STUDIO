@@ -52,5 +52,13 @@ def validate_storyboard(data: dict[str, Any]) -> None:
                 raise StoryboardError(
                     f"Scene {number} has unsupported object type: {obj.get('type')!r}"
                 )
+            if obj.get("type") == "image" and not obj.get("path"):
+                raise StoryboardError(f"Scene {number} image objects require a path.")
+            if obj.get("type") == "image" and obj.get("fit", "cover") not in {"cover", "contain", "stretch"}:
+                raise StoryboardError(f"Scene {number} image fit must be cover, contain, or stretch.")
             if "keyframes" in obj and not isinstance(obj["keyframes"], list):
                 raise StoryboardError(f"Scene {number} keyframes must be a list.")
+            for keyframe in obj.get("keyframes", []):
+                key_time = float(keyframe.get("t", -1))
+                if key_time < 0 or key_time > 1:
+                    raise StoryboardError(f"Scene {number} keyframe t must be between 0 and 1.")
