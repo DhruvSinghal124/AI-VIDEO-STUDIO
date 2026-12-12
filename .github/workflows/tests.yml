@@ -17,6 +17,7 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: aivs align-audio --help
       - run: aivs analyze-reference-audio --help
+      - run: aivs critique-video --help
       - run: aivs produce --help
       - run: aivs blender-check --help
       - run: aivs blender-render --help

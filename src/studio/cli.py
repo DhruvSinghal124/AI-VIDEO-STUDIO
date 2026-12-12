@@ -110,6 +110,14 @@ def main() -> None:
     sub.add_parser("visual-styles", help="List executable visual presets for topic-generated videos")
     sub.add_parser("studio", help="Launch the optional local web studio interface")
 
+    visual_review = sub.add_parser("critique-video", help="Critique sampled video frames with a local Ollama vision model")
+    visual_review.add_argument("video")
+    visual_review.add_argument("--output", default="work/visual_critique")
+    visual_review.add_argument("--model", default="qwen2.5vl:3b")
+    visual_review.add_argument("--base-url", default="http://127.0.0.1:11434")
+    visual_review.add_argument("--samples", type=int, default=12)
+    visual_review.add_argument("--timeout", type=int, default=600)
+
     audio_refs = sub.add_parser("analyze-reference-audio", help="Profile audio from VIDEO_01.mp4 ... VIDEO_12.mp4")
     audio_refs.add_argument("--input", default="references")
     audio_refs.add_argument("--output", default="work/reference_audio")
@@ -232,6 +240,12 @@ def main() -> None:
     elif args.command == "studio":
         from .webui import launch
         launch()
+    elif args.command == "critique-video":
+        from .visual_critique import critique_video
+        _write_json(critique_video(
+            args.video, args.output, model=args.model, base_url=args.base_url,
+            samples=args.samples, timeout=args.timeout,
+        ))
     elif args.command == "analyze-reference-audio":
         from .reference_audio import analyze_reference_audio
         _write_json(analyze_reference_audio(

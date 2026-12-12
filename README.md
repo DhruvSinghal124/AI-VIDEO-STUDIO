@@ -222,3 +222,14 @@ aivs analyze-reference-audio --input references --output work/reference_audio --
 ```
 
 This creates a listenable mono 16 kHz WAV for each source, FFmpeg loudness/dynamics/peak/silence measurements, optional faster-whisper language/transcript/word-timing estimates, and JSON + Markdown summary reports. For acoustic measurements only, add `--no-transcribe`. The first Whisper run downloads the selected model. Review all transcripts and listen to every WAV: measurements and ASR cannot determine subjective voice character, emotion, music genre, ambience or SFX reliably. Raw MP4s and extracted WAVs remain local and must not be committed.
+
+### Automatic visual intelligence
+
+Install Ollama and pull a local vision-capable model (default: qwen2.5vl:3b):
+
+```powershell
+ollama pull qwen2.5vl:3b
+aivs critique-video outputs/final.mp4 --output work/visual_critique --samples 12
+```
+
+The command extracts evenly spaced frames, sends them to the local Ollama vision endpoint, and saves a JSON + Markdown critique with a model score, strengths, timestamped visual issues, consistency observations and recommendations. It checks sampled composition, subject clarity, contrast, palette, text readability and safe margins. It does not prove motion smoothness, audio quality, lip-sync or story accuracy; watch the full video and inspect every flagged timestamp before publishing. The source video and sampled frames remain local.
