@@ -106,6 +106,7 @@ def main() -> None:
     blender_render.add_argument("--timeout", type=int, default=900)
 
     sub.add_parser("caption-styles", help="List available caption visual themes")
+    sub.add_parser("visual-styles", help="List executable visual presets for topic-generated videos")
 
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
     qc.add_argument("video")
@@ -206,6 +207,9 @@ def main() -> None:
     elif args.command == "caption-styles":
         from .caption_styles import CAPTION_STYLES
         _write_json(CAPTION_STYLES)
+    elif args.command == "visual-styles":
+        from .style_registry import STYLES
+        _write_json(STYLES)
     elif args.command == "qc":
         _write_json(
             quality_report(args.video, args.width, args.height, args.fps, args.require_audio),
