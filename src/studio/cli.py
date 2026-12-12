@@ -134,6 +134,8 @@ def main() -> None:
     auto.add_argument("--font")
     auto.add_argument("--profiles", default="config/voice_profiles.json")
     auto.add_argument("--tts-engine", default="edge", choices=["edge", "pocket-hindi"])
+    auto.add_argument("--comfyui-url", help="Optional local ComfyUI API URL (e.g. http://127.0.0.1:8188)")
+    auto.add_argument("--comfyui-checkpoint", help="Installed ComfyUI checkpoint name (prefer SD 1.5 for 4GB VRAM)")
 
     args = parser.parse_args()
     if args.command == "init":
@@ -188,7 +190,8 @@ def main() -> None:
             args.topic, model=args.llm_model, language=args.language,
             audience=args.audience, tone=args.style, duration=args.duration,
         )
-        assets = build_assets(plan, project_dir, style=args.visual_style)
+        assets = build_assets(plan, project_dir, style=args.visual_style,
+                              comfyui_url=args.comfyui_url, comfyui_checkpoint=args.comfyui_checkpoint)
         result = produce_video(
             assets["storyboard"], assets["dialogue"], output,
             profiles_path=args.profiles, music_path=args.music, font_path=args.font,
