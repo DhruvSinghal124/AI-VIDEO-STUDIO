@@ -105,3 +105,7 @@ def test_transcribe_audio_uses_word_timestamps_and_writes_metadata(tmp_path, mon
     assert calls["transcribe"]["word_timestamps"] is True
     assert calls["transcribe"]["vad_filter"] is True
     assert result["word_count"] == 2
+    assert result["word_timings"] == [
+        {"word": "नमस्ते", "start": 0.0, "end": 0.4},
+        {"word": "दोस्तों।", "start": 0.45, "end": 0.9},
+    ]
