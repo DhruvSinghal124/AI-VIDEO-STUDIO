@@ -36,14 +36,14 @@ def parse_vision_response(payload: dict[str, Any]) -> dict[str, Any]:
     elif isinstance(response, dict):
         critique = response
     else:
-        raise ValueError("Vision model response must be a JSON object.")
+        raise TypeError("Vision model response must be a JSON object.")
     score = critique.get("overall_score")
     if not isinstance(score, (int, float)) or not 0 <= score <= 10:
         raise ValueError("Vision critique is missing a valid overall_score from 0 to 10.")
     if not isinstance(critique.get("issues", []), list):
-        raise ValueError("Vision critique issues must be a list.")
+        raise TypeError("Vision critique issues must be a list.")
     if not isinstance(critique.get("frame_scores", []), list):
-        raise ValueError("Vision critique frame_scores must be a list.")
+        raise TypeError("Vision critique frame_scores must be a list.")
     return critique
 
 
