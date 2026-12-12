@@ -86,3 +86,32 @@ def test_caption_style_wraps_long_cue_and_supports_safe_position():
         {"caption_style": "clean", "caption_position": "top", "caption_safe_margin": 48},
     )
     assert canvas.getbbox() is not None
+
+
+def test_hierarchical_rig_child_follows_parent_rotation():
+    from studio.rig import resolve_rig_states
+
+    objects = [
+        {"type": "image", "id": "torso", "x": 100, "y": 100,
+         "pivot": [20, 20], "rotation": 90},
+        {"type": "image", "id": "arm", "parent": "torso",
+         "x": 60, "y": 20, "pivot": [5, 5], "rotation": 0},
+    ]
+    resolved = resolve_rig_states(objects, 0, 1, lambda obj, _t, _d: dict(obj))
+    child = resolved[1][1]
+    assert child["x"] == pytest.approx(120)
+    assert child["y"] == pytest.approx(140)
+    assert child["rotation"] == 90
+
+
+def test_hierarchical_rig_resolves_nested_transforms():
+    from studio.rig import resolve_rig_states
+
+    objects = [
+        {"type": "image", "id": "body", "x": 10, "y": 10, "pivot": [0, 0]},
+        {"type": "image", "id": "arm", "parent": "body", "x": 20, "y": 0, "pivot": [0, 0]},
+        {"type": "image", "id": "hand", "parent": "arm", "x": 5, "y": 0},
+    ]
+    resolved = resolve_rig_states(objects, 0, 1, lambda obj, _t, _d: dict(obj))
+    assert resolved[2][1]["x"] == 35
+    assert resolved[2][1]["y"] == 10
