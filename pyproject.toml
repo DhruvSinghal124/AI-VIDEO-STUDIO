@@ -17,6 +17,7 @@ voice = ["edge-tts>=6.1"]
 audio = ["faster-whisper>=1.0"]
 ui = ["gradio>=5.0"]
 pocket = ["pocket-tts", "scipy>=1.10", "numpy>=1.24"]
+publish-youtube = ["google-api-python-client>=2.150", "google-auth-oauthlib>=1.2", "google-auth-httplib2>=0.2"]
 dev = ["pytest>=8.0", "ruff>=0.5"]
 
 [project.scripts]
