@@ -32,6 +32,7 @@ def test_quality_report_checks_true_portrait_ratio(monkeypatch, tmp_path):
         "size_bytes": 1000,
     }
     monkeypatch.setattr(qc, "probe_media", lambda path: media)
+    (tmp_path / "clip.mp4").touch()
     report = quality_report(tmp_path / "clip.mp4", expected_fps=24)
     assert report["checks"]["portrait_9_16"] is True
     assert report["technical_pass"] is True
@@ -47,6 +48,7 @@ def test_quality_report_rejects_wrong_portrait_ratio(monkeypatch, tmp_path):
         "size_bytes": 1000,
     }
     monkeypatch.setattr(qc, "probe_media", lambda path: media)
+    (tmp_path / "clip.mp4").touch()
     report = quality_report(tmp_path / "clip.mp4")
     assert report["checks"]["portrait_9_16"] is False
     assert report["technical_pass"] is False
