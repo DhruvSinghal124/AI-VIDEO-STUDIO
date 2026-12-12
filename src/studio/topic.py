@@ -111,11 +111,11 @@ def _thumbnail(path: Path, text: str, accent: str) -> None:
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle((70, 70, 1210, 650), radius=38, outline=accent, width=8)
     font_path = next((p for p in (
-        "C:/Windows/Fonts/arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        "C:/Windows/Fonts/Nirmala.ttf", "C:/Windows/Fonts/mangal.ttf", "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     ) if Path(p).is_file()), None)
     font = ImageFont.truetype(font_path, 82) if font_path else ImageFont.load_default()
     words = text[:48]
-    draw.multiline_text((140, 270), words, fill="#FFFFFF", font=font, spacing=18, stroke_width=2, stroke_fill="#101827")
+    try:\n        draw.multiline_text((140, 270), words, fill="#FFFFFF", font=font, spacing=18, stroke_width=2, stroke_fill="#101827")\n    except UnicodeEncodeError:\n        draw.multiline_text((140, 270), "YOUR NEXT SHORT", fill="#FFFFFF", font=ImageFont.load_default())
     image.save(path, quality=92)
 
 
