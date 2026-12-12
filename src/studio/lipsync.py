@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -32,13 +33,25 @@ def generate_viseme_cues(
     output.parent.mkdir(parents=True, exist_ok=True)
     dialog_file = output.with_suffix(".dialog.txt")
     dialog_file.write_text(dialogue_text.strip() + "\n", encoding="utf-8")
-    command = [
-        binary, "-r", "phonetic", "-f", "json", "-o", str(output),
-        "-d", str(dialog_file), str(audio),
-    ]
-    result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=300)
-    if result.returncode:
-        raise RuntimeError(result.stderr.strip() or "Rhubarb phonetic lip-sync failed.")
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("FFmpeg is required to prepare audio for Rhubarb Lip Sync.")
+    with tempfile.TemporaryDirectory(prefix="aivs-rhubarb-") as temp:
+        wav_path = Path(temp) / "dialogue.wav"
+        converted = subprocess.run(
+            [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", str(audio),
+             "-ac", "1", "-ar", "22050", "-sample_fmt", "s16", str(wav_path)],
+            capture_output=True, text=True, check=False, timeout=300,
+        )
+        if converted.returncode:
+            raise RuntimeError(converted.stderr.strip() or "Could not prepare audio for lip-sync.")
+        command = [
+            binary, "-r", "phonetic", "-f", "json", "-o", str(output),
+            "-d", str(dialog_file), str(wav_path),
+        ]
+        result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=300)
+        if result.returncode:
+            raise RuntimeError(result.stderr.strip() or "Rhubarb phonetic lip-sync failed.")
     payload = json.loads(output.read_text(encoding="utf-8"))
     cues = payload.get("mouthCues")
     if not isinstance(cues, list):
