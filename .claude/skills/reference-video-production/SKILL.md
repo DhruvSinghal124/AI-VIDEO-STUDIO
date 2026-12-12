@@ -1,45 +1,48 @@
 ---
 name: reference-video-production
-description: Analyze short-form video references and produce original Hindi-first animated Reels/Shorts using a documented style bible, free tools, synchronized audio/captions, and a strict QC gate.
+description: Analyze the 12 documented short-form references and produce original Hindi-first animated Reels/Shorts with a free-first workflow, synchronized audio/captions, and strict QC.
 ---
 
 # Reference Video Production Skill
 
-Use this skill whenever the user asks to analyze reference videos, select a reference style, create a short-form video, improve an existing render, or maintain this pipeline.
+Use this skill for reference analysis, style selection, original video creation, render improvement, or maintenance of the AI Video Studio pipeline.
 
 ## 1. Load project knowledge
-Read `CLAUDE.md`, `docs/REFERENCE_INVENTORY.md`, `docs/reference_analyses/00_SOURCE_INVENTORY.md`, `docs/STYLE_INDEX.md`, `docs/PRODUCTION_WORKFLOW.md`, `docs/QUALITY_CONTROL.md`, and relevant files under `docs/reference_analyses/`, `docs/styles/`, and `docs/bibles/`.
+Read `CLAUDE.md`, `docs/REFERENCE_INVENTORY.md`, `docs/reference_analyses/00_SOURCE_INVENTORY.md`, the selected VIDEO analysis, matching style profile, `docs/STYLE_INDEX.md`, `docs/PRODUCTION_WORKFLOW.md`, `docs/QUALITY_CONTROL.md`, and relevant bibles.
 
 ## 2. Verify source availability
-List files actually available in the current environment. Distinguish source MP4 accessible and inspected, analysis document available, remembered style label only, and inaccessible/missing. Do not infer access from another chat. If an MP4 is available, inspect its full duration, representative frames throughout, dimensions, frame rate, scene changes, and audio track. Listen to audio before writing voice/music/SFX observations. If audio cannot be inspected, mark it NOT ANALYZED.
+Check actual files in the current environment. The 12 written visual analyses are present in the repository; raw MP4s are intentionally not committed. Distinguish analysis-document availability from source-video availability. Do not assume old chat attachments are available. If only a contact sheet is available, say so.
+
+Audio evidence is incomplete: all 12 source files have audio streams, but the tracks have not yet been listened to. Do not invent voice, music, SFX, or mix observations. If the user supplies files locally, optionally run `pip install -e ".[audio]"` and `python scripts/transcribe_references.py` for first-pass Hindi/Hinglish transcripts, then manually correct them and listen to the audio for vocal/sound characteristics.
 
 ## 3. Analyze references
-Record evidence and timestamps for format, story beats, visual medium, palette, materials, lighting, depth, characters, animation, camera, environment, typography, voice, sound, and editing. Separate observations, inference, and unknowns. Use `docs/templates/REFERENCE_ANALYSIS_TEMPLATE.md`. Do not copy distinctive assets, exact dialogue, logos, or shot sequences.
+Record technical metadata, story beats, visual language, characters, environments, animation, camera, typography, editing, and audio. Cite timestamps when full playback permits. Separate observed facts, inference and unknowns. Use `docs/templates/REFERENCE_ANALYSIS_TEMPLATE.md`. Never copy distinctive assets, exact dialogue, logos, or shot sequences.
 
 ## 4. Create an original brief
-Choose audience/platform/duration/aspect ratio/style ID. Create a fresh hook, story arc, natural spoken Hindi script, storyboard, character/environment continuity sheets, camera/motion plan, captions, and audio plan. If the style profile is provisional, disclose it.
+Define audience, platform, duration, aspect ratio, selected style ID, fresh hook, original story, natural spoken Hindi script, timestamped storyboard, character/environment continuity, camera/motion plan, captions, and audio plan. State when a style's evidence is sampled rather than full-timeline.
 
-## 5. Use the implemented local toolkit
-Install according to `docs/SETUP_WINDOWS.md`. Useful commands:
+## 5. Use the implemented toolkit
+Install using `docs/SETUP_WINDOWS.md`. Commands:
 - `aivs init "topic" --out projects/topic`
 - `aivs inspect references/VIDEO_01.mp4`
 - `aivs contact-sheet references/VIDEO_01.mp4 --out work/VIDEO_01.jpg`
 - `python scripts/inspect_reference_set.py`
+- `python scripts/transcribe_references.py` (optional; requires `.[audio]` and model download)
 - `aivs validate-story projects/topic/source/storyboard.json`
 - `aivs voice "Hindi narration" --out projects/topic/audio/voice.mp3`
 - `aivs render ... --audio voice.mp3 --captions narration.srt --music music.mp3`
 - `aivs qc final.mp4 --width 1080 --height 1920 --fps 30 --require-audio`
 
-The renderer currently supports basic 2D shapes/text, numeric keyframes, SRT caption overlays, narration, and optional background music. It is not a generative AI video system. Do not promise image layers, rigs, lip-sync, automatic alignment, or generative video unless those modules are separately implemented and tested.
+The current renderer supports text, rectangles, ellipses, lines, local image layers, numeric keyframes, SRT caption overlays, optional narration and optional background music mixing. It is not a generative AI video system and does not provide character rigs, advanced compositing, automatic speech alignment, lip-sync, SFX generation, or automatic story/image/video generation.
 
 ## 6. Hindi voice and synchronization
-Prefer natural human-recorded Hindi voice when supplied/authorized, or free Hindi TTS that passes listening checks. The current Edge TTS adapter requires network access and its availability/terms may change. Do not clone an identifiable person's voice without explicit permission. Listen for pronunciation, stress, pauses, emotion, clipping, noise, and intelligibility. Captions must be reviewed against the final audio; script-based estimates are not enough.
+Prefer authorized human narration or free Hindi TTS that passes listening checks. Edge TTS requires internet and its availability/terms may change. Do not clone an identifiable person's voice without explicit permission. Listen for pronunciation, stress, pauses, emotion, clipping, noise and intelligibility. Review captions against final audio.
 
 ## 7. Motion quality
-A moving camera over static images is not enough. Use layered assets, articulated motion, parallax, secondary motion, and motivated camera movement when available. The current renderer itself only supports primitives/text and simple keyframes; disclose that limitation and do not call its demo output a polished animated film.
+Use layered assets, articulated movement, parallax, secondary motion and motivated camera movement where tools permit. A camera zoom over a static image is not equivalent to animation. The current renderer has limited image/shape keyframes; do not call its basic demo a polished animated film.
 
 ## 8. Quality control
-Run `docs/QUALITY_CONTROL.md`. Inspect the final encoded MP4, not only source frames. Record actual results. Any critical failure means preview, not upload-ready.
+Run `docs/QUALITY_CONTROL.md`. Inspect the final encoded MP4, not just storyboard or frames. Record actual results. Any critical failure means preview, not upload-ready.
 
 ## 9. Final response
-Report selected style and rationale, what was actually analyzed, tools and cost status, output file/duration/resolution, QC summary, and limitations. Never claim a deliverable exists until rendered and verified.
+Report selected style, evidence actually reviewed, tools/cost status, output duration/resolution, QC results and limitations. Never claim a deliverable exists until rendered and verified.
