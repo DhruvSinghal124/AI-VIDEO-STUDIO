@@ -82,3 +82,23 @@ def test_validate_rejects_invalid_scene_background():
     plan["scenes"][0]["background"] = "not-a-color"
     with pytest.raises(ValueError, match="hex color"):
         _validate_plan(plan)
+
+
+
+def test_topic_storyboard_contains_timed_sfx_events(tmp_path):
+    plan = {
+        "title": "Test story", "hook": "Listen.", "segments": [
+            {"speaker": "narrator", "emotion": "neutral", "text": "Listen."},
+            {"speaker": "character_male", "emotion": "suspense", "text": "What was that?"},
+        ],
+        "scenes": [{"text": "LISTEN"}, {"text": "WHAT WAS THAT"}],
+        "description": "A test.", "hashtags": ["Test"], "thumbnail_text": "LISTEN",
+        "beats": ["Hook", "Reveal"],
+    }
+    assets = build_assets(plan, tmp_path / "sfx-project", style="suspense")
+    storyboard = json.loads(Path(assets["storyboard"]).read_text(encoding="utf-8"))
+    events = storyboard["settings"]["sfx_events"]
+    assert any(event["type"] == "whoosh" for event in events)
+    assert any(event["type"] == "impact" for event in events)
+    assert any(event["type"] == "chime" for event in events)
+    assert all(event["start"] >= 0 for event in events)
