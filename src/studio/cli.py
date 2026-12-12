@@ -24,6 +24,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="aivs", description="AI Video Studio local production toolkit")
     sub = parser.add_subparsers(dest="command", required=True)
 
+    init = sub.add_parser("init", help="Create a new video project folder")
+    init.add_argument("topic", help="Topic for the original short")
+    init.add_argument("--out", required=True, help="New project directory")
+
     inspect = sub.add_parser("inspect", help="Inspect media metadata with ffprobe")
     inspect.add_argument("video")
     inspect.add_argument("--out")
@@ -60,7 +64,10 @@ def main() -> None:
     qc.add_argument("--out")
 
     args = parser.parse_args()
-    if args.command == "inspect":
+    if args.command == "init":
+        from .project import create_project
+        print(create_project(args.topic, args.out))
+    elif args.command == "inspect":
         _write_json(probe_media(args.video), args.out)
     elif args.command == "contact-sheet":
         result = make_contact_sheet(args.video, args.out, args.frames)
