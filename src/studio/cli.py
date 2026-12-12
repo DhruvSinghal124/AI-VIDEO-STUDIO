@@ -105,7 +105,7 @@ def main() -> None:
     blender_render.add_argument("--engine", choices=["BLENDER_EEVEE_NEXT", "CYCLES"], default="BLENDER_EEVEE_NEXT")
     blender_render.add_argument("--timeout", type=int, default=900)
 
-    caption_styles = sub.add_parser("caption-styles", help="List available caption visual themes")
+    sub.add_parser("caption-styles", help="List available caption visual themes")
 
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
     qc.add_argument("video")
