@@ -11,8 +11,10 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .caption_styles import draw_caption
 from .captions import caption_at, load_srt
 from .media import MediaToolError, require_tool
+from .rig import resolve_rig_states
 from .storyboard import validate_storyboard
 
 
@@ -223,28 +225,17 @@ def render_storyboard(
             draw = ImageDraw.Draw(image, "RGBA")
             local = timestamp - float(scene["start"])
             scene_duration = float(scene["end"]) - float(scene["start"])
-            for obj in scene.get("objects", []):
-                state = _state(obj, local, scene_duration)
+            rigged_states = resolve_rig_states(
+                scene.get("objects", []), local, scene_duration, _state
+            )
+            for obj, state in rigged_states:
                 if obj["type"] == "image":
                     _draw_image_layer(image, obj, state, image_cache)
                 else:
                     _draw_object(draw, obj, state, font_path)
             active_caption = caption_at(captions, timestamp) if captions else None
             if active_caption:
-                cap_font = _font(int(settings.get("caption_font_size", 44)), font_path)
-                lines = active_caption.splitlines()[:2]
-                line_heights = [draw.textbbox((0, 0), line, font=cap_font)[3] for line in lines]
-                text_height = sum(line_heights) + max(0, len(lines) - 1) * 8
-                text_width = max(draw.textbbox((0, 0), line, font=cap_font)[2] for line in lines)
-                box_w = min(width - 80, text_width + 56)
-                box_h = text_height + 34
-                box_x = (width - box_w) // 2
-                box_y = height - int(height * 0.13) - box_h
-                draw.rounded_rectangle((box_x, box_y, box_x + box_w, box_y + box_h), radius=18, fill=(0, 0, 0, 190))
-                cursor_y = box_y + 16
-                for line, line_h in zip(lines, line_heights):
-                    draw.text((width // 2, cursor_y), line, font=cap_font, fill="#ffffff", anchor="ma", stroke_width=1, stroke_fill="#111111")
-                    cursor_y += line_h + 8
+                draw_caption(image, active_caption, settings, font_path)
             image.convert("RGB").save(frame_dir / f"frame_{frame_no:06d}.jpg", quality=92)
         command = [
             ffmpeg, "-hide_banner", "-loglevel", "error", "-y",

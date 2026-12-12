@@ -62,3 +62,56 @@ def test_audio_filter_handles_voice_only_and_music_only():
 def test_audio_filter_rejects_invalid_mix_settings():
     with pytest.raises(ValueError, match="music_volume"):
         _audio_filter_complex(True, True, {"music_volume": 1.5})
+
+
+@pytest.mark.parametrize(
+    "style",
+    ["classic_box", "clean", "punch", "word_pop", "neon", "comic", "minimal", "terminal"],
+)
+def test_caption_styles_draw_visible_text(style):
+    from studio.caption_styles import draw_caption
+
+    canvas = Image.new("RGBA", (720, 1280), (0, 0, 0, 0))
+    draw_caption(canvas, "नमस्ते दोस्तों, कैसे हो?", {"caption_style": style})
+    assert canvas.getbbox() is not None
+
+
+def test_caption_style_wraps_long_cue_and_supports_safe_position():
+    from studio.caption_styles import draw_caption
+
+    canvas = Image.new("RGBA", (720, 1280), (0, 0, 0, 0))
+    draw_caption(
+        canvas,
+        "यह एक लंबा हिंदी वाक्य है जिसे स्क्रीन की सुरक्षित चौड़ाई के अंदर कई पंक्तियों में आना चाहिए",
+        {"caption_style": "clean", "caption_position": "top", "caption_safe_margin": 48},
+    )
+    assert canvas.getbbox() is not None
+
+
+def test_hierarchical_rig_child_follows_parent_rotation():
+    from studio.rig import resolve_rig_states
+
+    objects = [
+        {"type": "image", "id": "torso", "x": 100, "y": 100,
+         "pivot": [20, 20], "rotation": 90},
+        {"type": "image", "id": "arm", "parent": "torso",
+         "x": 60, "y": 20, "pivot": [5, 5], "rotation": 0},
+    ]
+    resolved = resolve_rig_states(objects, 0, 1, lambda obj, _t, _d: dict(obj))
+    child = resolved[1][1]
+    assert child["x"] == pytest.approx(120)
+    assert child["y"] == pytest.approx(160)
+    assert child["rotation"] == 90
+
+
+def test_hierarchical_rig_resolves_nested_transforms():
+    from studio.rig import resolve_rig_states
+
+    objects = [
+        {"type": "image", "id": "body", "x": 10, "y": 10, "pivot": [0, 0]},
+        {"type": "image", "id": "arm", "parent": "body", "x": 20, "y": 0, "pivot": [0, 0]},
+        {"type": "image", "id": "hand", "parent": "arm", "x": 5, "y": 0},
+    ]
+    resolved = resolve_rig_states(objects, 0, 1, lambda obj, _t, _d: dict(obj))
+    assert resolved[2][1]["x"] == 35
+    assert resolved[2][1]["y"] == 10

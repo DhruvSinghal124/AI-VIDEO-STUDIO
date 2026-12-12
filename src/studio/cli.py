@@ -75,6 +75,38 @@ def main() -> None:
     align.add_argument("--max-words", type=int, default=5)
     align.add_argument("--max-chars", type=int, default=32)
 
+    produce = sub.add_parser(
+        "produce",
+        help="Generate dialogue, align captions, render a short and run technical QC",
+    )
+    produce.add_argument("storyboard", help="Prepared storyboard JSON")
+    produce.add_argument("dialogue", help="Multi-speaker dialogue JSON")
+    produce.add_argument("--out", required=True, help="Final MP4 output path")
+    produce.add_argument("--profiles", default="config/voice_profiles.json")
+    produce.add_argument("--music", help="Optional background music file")
+    produce.add_argument("--font", help="Optional font with Hindi glyph support")
+    produce.add_argument("--model", default="small", choices=["tiny", "base", "small", "medium"])
+    produce.add_argument("--language", default="hi")
+    produce.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
+    produce.add_argument("--caption-style", choices=[
+        "classic_box", "clean", "punch", "word_pop", "neon", "comic", "minimal", "terminal"
+    ])
+
+    blender_check = sub.add_parser("blender-check", help="Check optional Blender 4.4+ installation")
+    blender_check.add_argument("--executable", help="Explicit Blender binary path")
+
+    blender_render = sub.add_parser("blender-render", help="Render an existing .blend scene to MP4")
+    blender_render.add_argument("blend_file")
+    blender_render.add_argument("--out", required=True)
+    blender_render.add_argument("--executable")
+    blender_render.add_argument("--width", type=int, default=720)
+    blender_render.add_argument("--height", type=int, default=1280)
+    blender_render.add_argument("--fps", type=int, default=24)
+    blender_render.add_argument("--engine", choices=["BLENDER_EEVEE_NEXT", "CYCLES"], default="BLENDER_EEVEE_NEXT")
+    blender_render.add_argument("--timeout", type=int, default=900)
+
+    sub.add_parser("caption-styles", help="List available caption visual themes")
+
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
     qc.add_argument("video")
     qc.add_argument("--width", type=int)
@@ -119,6 +151,27 @@ def main() -> None:
             device=args.device, max_words=args.max_words, max_chars=args.max_chars,
         )
         _write_json(result)
+    elif args.command == "produce":
+        from .pipeline import produce_video
+        _write_json(produce_video(
+            args.storyboard, args.dialogue, args.out,
+            profiles_path=args.profiles, music_path=args.music, font_path=args.font,
+            model_size=args.model, language=args.language, device=args.device,
+            caption_style=args.caption_style,
+        ))
+    elif args.command == "blender-check":
+        from .blender import blender_info
+        _write_json(blender_info(args.executable))
+    elif args.command == "blender-render":
+        from .blender import render_blend_file
+        _write_json(render_blend_file(
+            args.blend_file, args.out, executable=args.executable,
+            width=args.width, height=args.height, fps=args.fps,
+            engine=args.engine, timeout_seconds=args.timeout,
+        ))
+    elif args.command == "caption-styles":
+        from .caption_styles import CAPTION_STYLES
+        _write_json(CAPTION_STYLES)
     elif args.command == "qc":
         _write_json(
             quality_report(args.video, args.width, args.height, args.fps, args.require_audio),

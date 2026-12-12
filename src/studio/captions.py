@@ -52,3 +52,27 @@ def caption_at(captions: list[Caption], timestamp: float) -> str | None:
         if caption["start"] <= timestamp < caption["end"]:
             return caption["text"]
     return None
+
+
+def _vtt_timestamp(seconds: float) -> str:
+    milliseconds = round(seconds * 1000)
+    hours, remainder = divmod(milliseconds, 3_600_000)
+    minutes, remainder = divmod(remainder, 60_000)
+    whole_seconds, millis = divmod(remainder, 1000)
+    return f"{hours:02d}:{minutes:02d}:{whole_seconds:02d}.{millis:03d}"
+
+
+def convert_srt_to_vtt(source: str | Path, output: str | Path) -> Path:
+    """Convert validated SRT cues to WebVTT without changing their timing or text."""
+    cues = load_srt(source)
+    target = Path(output)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    blocks = ["WEBVTT", ""]
+    for cue in cues:
+        blocks.extend([
+            f"{_vtt_timestamp(cue['start'])} --> {_vtt_timestamp(cue['end'])}",
+            cue["text"],
+            "",
+        ])
+    target.write_text("\n".join(blocks), encoding="utf-8")
+    return target

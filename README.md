@@ -78,15 +78,16 @@ aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 - JSON storyboard validation (scene timing, overlap, gaps, object types, keyframe ranges).
 - Pillow/FFmpeg 2D renderer for text, shapes and local image layers with fit, opacity and rotation.
 - Numeric keyframes with linear/ease-in/ease-out/ease-in-out easing.
-- Pivot-based rotation for transparent image layers, enabling manually keyed 2D cut-out puppet limbs.
-- SRT caption overlays.
+- Pivot-based rotation and parent-child transforms for transparent image layers, enabling hierarchical 2D cut-out puppet rigs with manually keyed joints.
+- Optional headless Blender 4.4+ rendering adapter for existing `.blend` scenes (Blender installation required).
+- SRT caption overlays with eight selectable visual themes (`classic_box`, `clean`, `punch`, `word_pop`, `neon`, `comic`, `minimal`, `terminal`) and top/center/bottom safe positioning.
 - Optional Hindi Edge TTS adapter.
 - Optional narration + looped background music mix with voice loudness normalization, automatic music ducking and peak limiting.
 - Technical QC for file, video stream, resolution, frame rate, duration, portrait aspect and required audio.
 - Project scaffolding, pytest suite, Ruff lint and GitHub Actions CI.
 
 ## Honest capability boundary
-This is a working **starter production toolkit**, not a one-click generative film studio. It does not generate AI images or video. It does not yet support character rigs, advanced compositing, automatic speech recognition/alignment inside the render pipeline, word-level captions, lip-sync, SFX generation, or automatic story generation. Technical QC cannot judge whether motion feels smooth, voice sounds natural, or captions match every spoken word; human review remains mandatory.
+This is a local-first production toolkit with an executable 2D rendering path and an end-to-end voice/caption/render/QC command. It does not yet generate images or video from a topic prompt, and it does not yet include full character skeletons, IK, automatic lip-sync, Blender/Three.js rendering, or AI visual critique. Technical QC checks files and streams; it cannot certify story quality, natural voice acting, rights, factual accuracy or perfect caption sync. Human review remains mandatory. See the [production roadmap](docs/PRODUCTION_STUDIO_ROADMAP.md).
 
 ## Reference set and evidence
 Twelve visual reference analyses and twelve style profiles are included. Audio streams are present in all twelve source files, but the tracks have not yet been listened to; voice/music/SFX profiles remain pending. The first eight references were visually reviewed with eight sampled frames each; references 09–12 with sixteen sampled frames each. This is not exhaustive frame-by-frame review. See [inventory and evidence limits](docs/REFERENCE_INVENTORY.md).
@@ -108,3 +109,38 @@ Raw MP4s are intentionally not committed to GitHub. Keep them in private local s
 
 ## Privacy and rights
 Never commit credentials, private source media or assets without rights. See [Security and Privacy](docs/SECURITY_AND_PRIVACY.md).
+
+### Caption visual variety
+
+Choose a caption style in storyboard `settings`:
+
+```json
+{
+  "caption_style": "punch",
+  "caption_position": "bottom",
+  "caption_font_size": 48,
+  "caption_safe_margin": 56,
+  "caption_max_lines": 2
+}
+```
+
+Available themes: `classic_box`, `clean`, `punch`, `word_pop`, `neon`, `comic`, `minimal`, and `terminal`. Use `word_pop` with word-level SRT cues; the alignment command groups words into short phrase cues by default. List styles with `aivs caption-styles`.
+
+### One-command production from a prepared storyboard and dialogue
+
+```powershell
+aivs produce examples/storyboard_demo.json examples/dialogue_script.json --out outputs/first-short.mp4 --caption-style punch --language hi --device cpu
+```
+
+This command renders multi-speaker dialogue, transcribes it into timed SRT cues, renders the storyboard with the selected caption theme and voice/music mix, then writes a technical QC report next to the MP4. It requires Edge TTS network access, FFmpeg and the optional faster-whisper dependency/model. It does not invent a storyboard from a topic prompt; supply a prepared storyboard and dialogue JSON. See the [production roadmap](docs/PRODUCTION_STUDIO_ROADMAP.md).
+
+### Optional Blender render backend
+
+Install Blender 4.4+ separately, then check detection:
+
+```powershell
+aivs blender-check
+aivs blender-render projects/scene.blend --out outputs/scene.mp4 --width 720 --height 1280 --fps 24 --engine BLENDER_EEVEE_NEXT
+```
+
+For a CPU Cycles render, use `--engine CYCLES`. Blender is optional and is not downloaded by pip. This adapter renders an existing `.blend` file; it does not yet generate a Blender scene from a text prompt.

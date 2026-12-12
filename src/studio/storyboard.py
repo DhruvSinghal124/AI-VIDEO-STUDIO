@@ -57,17 +57,23 @@ def validate_storyboard(data: dict[str, Any]) -> None:
             value = _finite_number(settings[key], f"Render setting {key!r}")
             if not minimum <= value <= maximum:
                 raise StoryboardError(f"Render setting {key!r} must be between {minimum} and {maximum}.")
-    for key, minimum, maximum in (("music_volume", 0.0, 1.0), ("voice_target_lufs", -23.0, -12.0)):
-        if key in settings:
-            value = _finite_number(settings[key], f"Render setting {key!r}")
-            if not minimum <= value <= maximum:
-                raise StoryboardError(f"Render setting {key!r} must be between {minimum} and {maximum}.")
     if "caption_font_size" in settings and (
         isinstance(settings["caption_font_size"], bool)
         or not isinstance(settings["caption_font_size"], int)
         or settings["caption_font_size"] < 12
     ):
         raise StoryboardError("caption_font_size must be an integer of at least 12.")
+
+    caption_styles = {"classic_box", "clean", "punch", "word_pop", "neon", "comic", "minimal", "terminal"}
+    if settings.get("caption_style", "classic_box") not in caption_styles:
+        raise StoryboardError(f"caption_style must be one of {sorted(caption_styles)}.")
+    if settings.get("caption_position", "bottom") not in {"top", "center", "bottom"}:
+        raise StoryboardError("caption_position must be top, center, or bottom.")
+    for key in ("caption_safe_margin", "caption_max_lines"):
+        if key in settings and (
+            isinstance(settings[key], bool) or not isinstance(settings[key], int) or settings[key] < 1
+        ):
+            raise StoryboardError(f"{key} must be a positive integer.")
 
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
@@ -92,6 +98,42 @@ def validate_storyboard(data: dict[str, Any]) -> None:
         objects = scene.get("objects", [])
         if not isinstance(objects, list):
             raise StoryboardError(f"Scene {number} objects must be a list.")
+        object_ids: set[str] = set()
+        for obj in objects:
+            if not isinstance(obj, dict):
+                continue
+            object_id = obj.get("id")
+            if object_id is not None:
+                if not isinstance(object_id, str) or not object_id.strip():
+                    raise StoryboardError(f"Scene {number} object id must be a non-empty string.")
+                if object_id in object_ids:
+                    raise StoryboardError(f"Scene {number} has duplicate object id {object_id!r}.")
+                object_ids.add(object_id)
+        parent_map: dict[str, str] = {}
+        for obj in objects:
+            if not isinstance(obj, dict):
+                continue
+            parent_id = obj.get("parent")
+            if parent_id is not None:
+                if obj.get("type") != "image" or not isinstance(parent_id, str):
+                    raise StoryboardError(f"Scene {number} rig parts must be image layers with a parent id.")
+                if not isinstance(obj.get("id"), str):
+                    raise StoryboardError(f"Scene {number} rig part with a parent must have an id.")
+                if parent_id not in object_ids:
+                    raise StoryboardError(f"Scene {number} rig parent {parent_id!r} does not exist.")
+                parent_obj = next(item for item in objects if item.get("id") == parent_id)
+                if parent_obj.get("type") != "image":
+                    raise StoryboardError(f"Scene {number} rig parent {parent_id!r} must be an image layer.")
+                parent_map[obj["id"]] = parent_id
+        for object_id in parent_map:
+            visited: set[str] = set()
+            current = object_id
+            while current in parent_map:
+                if current in visited:
+                    raise StoryboardError(f"Scene {number} character rig contains a parent cycle.")
+                visited.add(current)
+                current = parent_map[current]
+
         for object_number, obj in enumerate(objects, start=1):
             label = f"Scene {number} object {object_number}"
             if not isinstance(obj, dict):

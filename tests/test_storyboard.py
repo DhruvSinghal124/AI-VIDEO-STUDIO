@@ -132,3 +132,51 @@ def test_invalid_audio_mix_settings_are_rejected(key, value):
     story["settings"][key] = value
     with pytest.raises(StoryboardError, match="Render setting"):
         validate_storyboard(story)
+
+
+@pytest.mark.parametrize(
+    "style",
+    ["unknown", "", None],
+)
+def test_invalid_caption_styles_are_rejected(style):
+    story = valid_story()
+    story["settings"]["caption_style"] = style
+    with pytest.raises(StoryboardError, match="caption_style"):
+        validate_storyboard(story)
+
+
+@pytest.mark.parametrize("position", ["left", "bottom-left", ""])
+def test_invalid_caption_positions_are_rejected(position):
+    story = valid_story()
+    story["settings"]["caption_position"] = position
+    with pytest.raises(StoryboardError, match="caption_position"):
+        validate_storyboard(story)
+
+
+def test_rig_parent_must_exist():
+    story = valid_story()
+    story["scenes"][0]["objects"] = [
+        {"type": "image", "id": "arm", "parent": "missing", "path": "arm.png"}
+    ]
+    with pytest.raises(StoryboardError, match="does not exist"):
+        validate_storyboard(story)
+
+
+def test_rig_parent_cycle_is_rejected():
+    story = valid_story()
+    story["scenes"][0]["objects"] = [
+        {"type": "image", "id": "arm", "parent": "hand", "path": "arm.png"},
+        {"type": "image", "id": "hand", "parent": "arm", "path": "hand.png"},
+    ]
+    with pytest.raises(StoryboardError, match="cycle"):
+        validate_storyboard(story)
+
+
+def test_rig_ids_must_be_unique():
+    story = valid_story()
+    story["scenes"][0]["objects"] = [
+        {"type": "image", "id": "arm", "path": "arm.png"},
+        {"type": "image", "id": "arm", "path": "arm-copy.png"},
+    ]
+    with pytest.raises(StoryboardError, match="duplicate"):
+        validate_storyboard(story)
