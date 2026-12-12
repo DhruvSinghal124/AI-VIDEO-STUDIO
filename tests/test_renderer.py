@@ -28,3 +28,17 @@ def test_image_layer_draws_local_asset(tmp_path: Path):
     _draw_image_layer(canvas, obj, state, {})
     assert canvas.getpixel((20, 20)) == (255, 0, 0, 255)
     assert canvas.getpixel((80, 80)) == (0, 0, 0, 255)
+
+
+def test_image_layer_rotates_cutout_around_local_pivot(tmp_path: Path):
+    asset = tmp_path / "limb.png"
+    Image.new("RGBA", (10, 30), (255, 255, 255, 255)).save(asset)
+    canvas = Image.new("RGBA", (100, 100), (0, 0, 0, 0))
+    state = {
+        "path": str(asset), "x": 30, "y": 25, "w": 10, "h": 30,
+        "fit": "stretch", "rotation": 90, "pivot": [5, 5],
+    }
+    _draw_image_layer(canvas, {"type": "image"}, state, {})
+    assert canvas.getpixel((50, 30))[3] > 0
+    assert canvas.getpixel((35, 55))[3] == 0
+    assert sum(1 for pixel in canvas.getdata() if pixel[3] > 0) > 200
