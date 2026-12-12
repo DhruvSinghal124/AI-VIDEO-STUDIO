@@ -15,6 +15,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 from .character_assets import create_character_assets
+from .style_registry import get_style
 from .storyboard import validate_storyboard
 
 EMOTIONS = {"neutral", "warm", "sad", "suspense", "excited", "angry", "comedic"}
@@ -129,7 +130,7 @@ def _thumbnail(path: Path, text: str, accent: str) -> None:
     image.save(path, quality=92)
 
 
-def build_assets(plan: dict[str, Any], project_dir: str | Path) -> dict[str, str]:
+def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = "suspense") -> dict[str, str]:
     """Write validated dialogue, storyboard, metadata pack and a simple thumbnail concept."""
     _validate_plan(plan)
     root = Path(project_dir)
@@ -137,6 +138,7 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path) -> dict[str, str
     source = root / "source"
     source.mkdir(parents=True, exist_ok=True)
     duration = int(plan.get("duration_target_seconds", 45))
+    visual_style = get_style(style)
     scenes = plan["scenes"]
     scene_duration = duration / len(scenes)
     width, height, fps = 720, 1280, 24
@@ -147,7 +149,8 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path) -> dict[str, str
     segments = plan["segments"]
     for index, scene in enumerate(scenes):
         start, end = index * scene_duration, (index + 1) * scene_duration
-        background, accent = PALETTES[index % len(PALETTES)]
+        background = visual_style["backgrounds"][index % len(visual_style["backgrounds"])]
+        accent = visual_style["accent"]
         text = str(scene["text"]).strip()[:90]
         speaker = str(segments[min(index, len(segments) - 1)].get("speaker", "narrator"))
         character = characters.get(speaker, characters[roles[0]])
@@ -179,7 +182,7 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path) -> dict[str, str
         })
     storyboard = {"title": plan["title"], "settings": {
         "width": width, "height": height, "fps": fps, "crf": 20,
-        "caption_style": "punch", "caption_position": "bottom",
+        "caption_style": visual_style["caption_style"], "caption_position": "bottom",
     }, "scenes": rendered_scenes}
     validate_storyboard(storyboard)
     dialogue = {"title": plan["title"], "language": "hi-IN", "segments": plan["segments"]}
@@ -188,6 +191,7 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path) -> dict[str, str
     dialogue_path.write_text(json.dumps(dialogue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     hashtags = [tag if str(tag).startswith("#") else f"#{tag}" for tag in plan["hashtags"]]
     metadata = {
+        "visual_style": style, "visual_style_label": visual_style["label"],
         "title_options": [str(plan["title"]), str(plan["hook"])[:90]],
         "description": plan["description"], "hashtags": hashtags,
         "pinned_comment": plan.get("pinned_comment", ""),
