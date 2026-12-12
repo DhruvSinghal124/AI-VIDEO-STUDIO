@@ -37,9 +37,6 @@ def create_character_assets(output_dir: str | Path, character: str = "narrator")
         d.rounded_rectangle((65, 185, 235, 420), radius=52, fill=p["shirt"], outline="#17202B", width=8)
         d.ellipse((75, 25, 225, 185), fill=p["skin"], outline="#17202B", width=7)
         d.pieslice((70, 12, 230, 160), 180, 360, fill=p["hair"], outline="#17202B", width=6)
-        d.ellipse((115, 100, 128, 115), fill="#171717")
-        d.ellipse((172, 100, 185, 115), fill="#171717")
-        d.arc((125, 120, 178, 160), 10, 170, fill="#542B25", width=5)
         d.rounded_rectangle((82, 400, 145, 590), radius=25, fill="#27364A", outline="#17202B", width=7)
         d.rounded_rectangle((155, 400, 218, 590), radius=25, fill="#27364A", outline="#17202B", width=7)
         d.rounded_rectangle((68, 560, 150, 610), radius=18, fill="#20232B")
@@ -87,6 +84,50 @@ def create_character_assets(output_dir: str | Path, character: str = "narrator")
                 d.ellipse(box, fill="#54232A", outline="#321619", width=3)
         _save_part(mouth_path, (300, 640), mouth)
         paths["visemes"][shape] = str(mouth_path.resolve())
+    expression_styles = ("neutral", "warm", "sad", "suspense", "excited", "angry", "comedic")
+    paths["expressions"] = {}
+    for expression_name in expression_styles:
+        expression_path = root / f"expression_{expression_name}.png"
+
+        def expression(d: ImageDraw.ImageDraw, style=expression_name) -> None:
+            eye_fill = "#171717"
+            if style == "comedic":
+                d.arc((109, 99, 136, 119), 5, 175, fill="#30251F", width=6)
+                d.ellipse((169, 98, 190, 120), fill="#FFFFFF", outline="#30251F", width=3)
+                d.ellipse((176, 104, 184, 114), fill=eye_fill)
+                d.line((110, 91, 132, 86), fill="#30251F", width=6)
+                d.arc((166, 82, 194, 101), 190, 340, fill="#30251F", width=6)
+                return
+            if style == "warm":
+                d.arc((108, 99, 136, 121), 5, 175, fill="#30251F", width=6)
+                d.arc((164, 99, 192, 121), 5, 175, fill="#30251F", width=6)
+                d.arc((108, 83, 137, 103), 195, 345, fill="#30251F", width=5)
+                d.arc((163, 83, 192, 103), 195, 345, fill="#30251F", width=5)
+                return
+            d.ellipse((110, 98, 136, 122), fill="#FFFFFF", outline="#30251F", width=3)
+            d.ellipse((166, 98, 192, 122), fill="#FFFFFF", outline="#30251F", width=3)
+            pupil_y = 106 if style != "sad" else 110
+            d.ellipse((118, pupil_y, 129, pupil_y + 12), fill=eye_fill)
+            d.ellipse((174, pupil_y, 185, pupil_y + 12), fill=eye_fill)
+            if style == "sad":
+                d.line((109, 88, 135, 96), fill="#30251F", width=7)
+                d.line((167, 96, 193, 88), fill="#30251F", width=7)
+            elif style == "angry":
+                d.line((108, 86, 137, 99), fill="#30251F", width=8)
+                d.line((165, 99, 194, 86), fill="#30251F", width=8)
+            elif style == "suspense":
+                d.arc((106, 76, 140, 104), 190, 350, fill="#30251F", width=7)
+                d.arc((162, 76, 196, 104), 190, 350, fill="#30251F", width=7)
+            elif style == "excited":
+                d.arc((106, 78, 140, 103), 190, 350, fill="#30251F", width=6)
+                d.arc((162, 78, 196, 103), 190, 350, fill="#30251F", width=6)
+            else:
+                d.line((110, 89, 136, 89), fill="#30251F", width=6)
+                d.line((166, 89, 192, 89), fill="#30251F", width=6)
+
+        _save_part(expression_path, (300, 640), expression)
+        paths["expressions"][expression_name] = str(expression_path.resolve())
+
     blink_path = root / "blink.png"
     def blink(d: ImageDraw.ImageDraw) -> None:
         d.arc((110, 96, 132, 119), 10, 170, fill="#30251F", width=6)

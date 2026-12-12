@@ -28,6 +28,16 @@ PALETTES = [
     ("#102A2A", "#62C6B8"), ("#241B35", "#C6A0F6"),
 ]
 
+GESTURE_TARGETS = {
+    "neutral": {"left": (225.0, 835.0), "right": (495.0, 835.0), "left_peak": (225.0, 805.0), "right_peak": (495.0, 805.0)},
+    "warm": {"left": (190.0, 790.0), "right": (530.0, 790.0), "left_peak": (210.0, 755.0), "right_peak": (510.0, 755.0)},
+    "sad": {"left": (270.0, 900.0), "right": (450.0, 900.0), "left_peak": (280.0, 875.0), "right_peak": (440.0, 875.0)},
+    "suspense": {"left": (235.0, 680.0), "right": (485.0, 680.0), "left_peak": (250.0, 650.0), "right_peak": (470.0, 650.0)},
+    "excited": {"left": (220.0, 630.0), "right": (500.0, 630.0), "left_peak": (195.0, 600.0), "right_peak": (525.0, 600.0)},
+    "angry": {"left": (270.0, 700.0), "right": (450.0, 700.0), "left_peak": (255.0, 680.0), "right_peak": (465.0, 680.0)},
+    "comedic": {"left": (230.0, 650.0), "right": (490.0, 820.0), "left_peak": (210.0, 625.0), "right_peak": (510.0, 790.0)},
+}
+
 
 def _prompt(topic: str, language: str, audience: str, tone: str, duration: int) -> str:
     return f"""You are a Hindi-first short-form story producer. Create an ORIGINAL {duration}-second
@@ -214,13 +224,18 @@ def build_assets(
         background = visual_style["backgrounds"][index % len(visual_style["backgrounds"])]
         accent = visual_style["accent"]
         text = str(scene["text"]).strip()[:90]
-        speaker = str(segments[min(index, len(segments) - 1)].get("speaker", "narrator"))
+        segment = segments[min(index, len(segments) - 1)]
+        speaker = str(segment.get("speaker", "narrator"))
+        emotion = str(segment.get("emotion", "neutral"))
+        gesture = GESTURE_TARGETS.get(emotion, GESTURE_TARGETS["neutral"])
         character = characters.get(speaker, characters[roles[0]])
         character_objects = []
         # Two-bone IK is solved at authored gesture poses and sampled into renderer keyframes.
         for side, shoulder, targets, bend in (
-            ("left", (292.0, 755.0), ((225.0, 835.0), (235.0, 690.0), (225.0, 835.0)), 1),
-            ("right", (428.0, 755.0), ((495.0, 835.0), (485.0, 690.0), (495.0, 835.0)), -1),
+            ("left", (292.0, 755.0),
+             (gesture["left"], gesture["left_peak"], gesture["left"]), 1),
+            ("right", (428.0, 755.0),
+             (gesture["right"], gesture["right_peak"], gesture["right"]), -1),
         ):
             upper_frames, lower_frames = [], []
             for pose_t, target in zip((0.0, 0.5, 1.0), targets):
@@ -241,6 +256,10 @@ def build_assets(
             ])
         character_objects.extend([
             {"type": "image", "id": f"{speaker}_body", "path": character["body"],
+             "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",
+             "keyframes": [{"t": 0, "y": 570}, {"t": 0.5, "y": 560, "ease": "ease_in_out"}, {"t": 1, "y": 570}]},
+            {"type": "image", "id": f"{speaker}_expression",
+             "path": character["expressions"].get(emotion, character["expressions"]["neutral"]),
              "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",
              "keyframes": [{"t": 0, "y": 570}, {"t": 0.5, "y": 560, "ease": "ease_in_out"}, {"t": 1, "y": 570}]},
             {"type": "image", "id": f"{speaker}_blink", "path": character["blink"],
