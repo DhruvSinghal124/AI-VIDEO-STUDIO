@@ -31,7 +31,7 @@ def validate_dialogue(data: dict[str, Any], config: dict[str, Any]) -> None:
         raise ValueError("Dialogue script must contain a non-empty 'segments' list.")
     for index, segment in enumerate(segments, start=1):
         if not isinstance(segment, dict):
-            raise ValueError(f"Segment {index} must be an object.")
+            raise TypeError(f"Segment {index} must be an object.")
         if not str(segment.get("text", "")).strip():
             raise ValueError(f"Segment {index} has empty text.")
         speaker = segment.get("speaker", "narrator")
@@ -89,7 +89,7 @@ def render_dialogue(
                     "-t", f"{pause_ms / 1000:.3f}", "-codec:a", "libmp3lame",
                     "-q:a", "7", str(silence),
                 ]
-                subprocess.run(command, check=True, capture_output=True)
+                process = await asyncio.create_subprocess_exec(\n                    *command, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE\n                )\n                _, stderr = await process.communicate()\n                if process.returncode:\n                    raise RuntimeError(stderr.decode("utf-8", errors="replace"))
                 rendered.append(silence)
         return rendered
 
