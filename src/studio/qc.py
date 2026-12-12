@@ -15,11 +15,11 @@ from .media import MediaToolError, probe_media
 def _intervals(log: str, kind: str) -> list[dict[str, float]]:
     """Parse FFmpeg start/end diagnostics into time intervals."""
     if kind == "freeze":
-        start_pattern = r"(?:lavfi\\.freezedetect\\.)?freeze_start:\\s*([0-9.]+)"
-        end_pattern = r"(?:lavfi\\.freezedetect\\.)?freeze_end:\\s*([0-9.]+)"
+        start_pattern = r"(?:lavfi\.freezedetect\.)?freeze_start:\s*([0-9.]+)"
+        end_pattern = r"(?:lavfi\.freezedetect\.)?freeze_end:\s*([0-9.]+)"
     else:
-        start_pattern = rf"{kind}_start:\\s*([0-9.]+)"
-        end_pattern = rf"{kind}_end:\\s*([0-9.]+)"
+        start_pattern = rf"{kind}_start:\s*([0-9.]+)"
+        end_pattern = rf"{kind}_end:\s*([0-9.]+)"
     events = []
     for match in re.finditer(
         rf"(?P<event>{start_pattern}|{end_pattern})", log, flags=re.IGNORECASE
@@ -66,10 +66,10 @@ def _deep_diagnostics(path: Path, has_audio: bool) -> dict[str, Any]:
         audio_returncode = audio.returncode
 
     def volume_value(label: str) -> float | None:
-        match = re.search(rf"{label}:\\s*(-?[0-9.]+)\\s*dB", audio_log, re.IGNORECASE)
+        match = re.search(rf"{label}:\s*(-?[0-9.]+)\s*dB", audio_log, re.IGNORECASE)
         return float(match.group(1)) if match else None
 
-    clipped = re.findall(r"Number of clipped samples:\\s*(\\d+)", audio_log, re.IGNORECASE)
+    clipped = re.findall(r"Number of clipped samples:\s*(\d+)", audio_log, re.IGNORECASE)
     return {
         "decode_returncode": video.returncode,
         "decode_error": (video.stderr or "").strip()[-2000:] if video.returncode else None,
