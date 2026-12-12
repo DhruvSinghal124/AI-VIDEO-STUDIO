@@ -234,10 +234,8 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
     validate_storyboard(storyboard)
     dialogue = {"title": plan["title"], "language": "hi-IN", "segments": plan["segments"]}
     storyboard_path, dialogue_path = source / "storyboard.json", source / "dialogue.json"
-    storyboard_path.write_text(json.dumps(storyboard, ensure_ascii=False, indent=2) + "
-", encoding="utf-8")
-    dialogue_path.write_text(json.dumps(dialogue, ensure_ascii=False, indent=2) + "
-", encoding="utf-8")
+    storyboard_path.write_text(json.dumps(storyboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    dialogue_path.write_text(json.dumps(dialogue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     hashtags = [tag if str(tag).startswith("#") else f"#{tag}" for tag in plan["hashtags"]]
     metadata = {
         "visual_style": style, "visual_style_label": visual_style["label"],
@@ -249,13 +247,11 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
         "disclaimer": "These are creative suggestions, not a guarantee of reach, views or virality. Review claims and platform policies before posting.",
     }
     metadata_path = root / "upload_pack.json"
-    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "
-", encoding="utf-8")
+    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     thumb_path = root / "thumbnail_concept.jpg"
     _thumbnail(thumb_path, str(plan["thumbnail_text"]), visual_style["accent"])
     plan_path = root / "topic_plan.json"
-    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "
-", encoding="utf-8")
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"storyboard": str(storyboard_path), "dialogue": str(dialogue_path),
             "upload_pack": str(metadata_path), "thumbnail": str(thumb_path), "plan": str(plan_path)}
 
@@ -300,8 +296,7 @@ def package_delivery(project_dir: str | Path, video_path: str | Path, result: di
         ],
     }
     manifest_path = delivery / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "
-", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     bundle_path = root / "project_bundle.zip"
     with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(root.rglob("*")):
