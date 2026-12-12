@@ -110,6 +110,15 @@ def main() -> None:
     sub.add_parser("visual-styles", help="List executable visual presets for topic-generated videos")
     sub.add_parser("studio", help="Launch the optional local web studio interface")
 
+    audio_refs = sub.add_parser("analyze-reference-audio", help="Profile audio from VIDEO_01.mp4 ... VIDEO_12.mp4")
+    audio_refs.add_argument("--input", default="references")
+    audio_refs.add_argument("--output", default="work/reference_audio")
+    audio_refs.add_argument("--model", default="small", choices=["tiny", "base", "small", "medium"])
+    audio_refs.add_argument("--language", default="hi", help="Whisper language code or auto")
+    audio_refs.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
+    audio_refs.add_argument("--no-transcribe", action="store_true", help="Measure audio without Whisper transcription")
+    audio_refs.add_argument("--expected-count", type=int, default=12)
+
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
     qc.add_argument("video")
     qc.add_argument("--width", type=int)
@@ -223,6 +232,12 @@ def main() -> None:
     elif args.command == "studio":
         from .webui import launch
         launch()
+    elif args.command == "analyze-reference-audio":
+        from .reference_audio import analyze_reference_audio
+        _write_json(analyze_reference_audio(
+            args.input, args.output, model_size=args.model, language=args.language,
+            transcribe=not args.no_transcribe, expected_count=args.expected_count, device=args.device,
+        ))
     elif args.command == "qc":
         _write_json(
             quality_report(args.video, args.width, args.height, args.fps, args.require_audio, deep=args.deep),
