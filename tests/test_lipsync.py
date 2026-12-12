@@ -1,4 +1,7 @@
-from studio.lipsync import apply_viseme_cues
+import json
+from pathlib import Path
+
+from studio.lipsync import apply_viseme_cues, generate_viseme_cues
 
 
 def test_apply_viseme_cues_maps_absolute_timing_to_scene_local_keyframes():
@@ -21,3 +24,28 @@ def test_apply_viseme_cues_maps_absolute_timing_to_scene_local_keyframes():
     assert frames[1] == {"t": 0.25, "path": "D.png"}
     assert frames[2] == {"t": 0.5, "path": "F.png"}
     assert frames[-1] == {"t": 1.0, "path": "X.png"}
+
+
+def test_rhubarb_output_is_normalized(monkeypatch, tmp_path):
+    import studio.lipsync as lipsync
+
+    audio = tmp_path / "voice.wav"
+    audio.write_bytes(b"wav")
+    output = tmp_path / "voice.lipsync.json"
+
+    def fake_run(command, **kwargs):
+        output.write_text(json.dumps({"mouthCues": [
+            {"start": 0, "end": 0.1, "value": "a"},
+            {"start": 0.1, "end": 0.2, "value": "D"},
+        ]}), encoding="utf-8")
+        class Result:
+            returncode = 0
+            stderr = ""
+        assert "-r" in command and "phonetic" in command
+        assert "-f" in command and "json" in command
+        return Result()
+
+    monkeypatch.setattr(lipsync.shutil, "which", lambda _: "rhubarb")
+    monkeypatch.setattr(lipsync.subprocess, "run", fake_run)
+    result = generate_viseme_cues(audio, "नमस्ते", output)
+    assert [cue["value"] for cue in result["mouthCues"]] == ["A", "D"]
