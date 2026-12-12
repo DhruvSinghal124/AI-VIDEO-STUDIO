@@ -211,3 +211,14 @@ aivs qc outputs/final.mp4 --width 720 --height 1280 --fps 24 --require-audio --d
 ```
 
 Deep QC decodes the video and audio streams, reports black-frame, frozen-frame and long-silence intervals, and records audio level/clipping diagnostics. These content anomalies are warnings because fades, intentional still shots and pauses can be valid; decode failures, invalid output geometry and missing required audio fail the technical gate. Deep QC is also run automatically by the topic-to-video production pipeline. A technical pass is not a substitute for watching the complete video and checking its story, visuals, pronunciation and caption accuracy.
+
+### Reference audio intelligence
+
+Keep the 12 source MP4s in the private `references/` folder. Install the audio extra and analyze them locally:
+
+```powershell
+pip install -e ".[audio]"
+aivs analyze-reference-audio --input references --output work/reference_audio --model small --language hi --device cpu
+```
+
+This creates a listenable mono 16 kHz WAV for each source, FFmpeg loudness/dynamics/peak/silence measurements, optional faster-whisper language/transcript/word-timing estimates, and JSON + Markdown summary reports. For acoustic measurements only, add `--no-transcribe`. The first Whisper run downloads the selected model. Review all transcripts and listen to every WAV: measurements and ASR cannot determine subjective voice character, emotion, music genre, ambience or SFX reliably. Raw MP4s and extracted WAVs remain local and must not be committed.
