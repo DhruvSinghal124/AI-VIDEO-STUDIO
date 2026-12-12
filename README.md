@@ -70,7 +70,7 @@ aivs render projects/courage/source/storyboard.json --out outputs/courage.mp4 --
 aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 ```
 
-`voice-audition` creates audition JSON files by default; add `--render` to synthesize one MP3 for each configured speaker/emotion combination. This requires the optional Edge TTS dependency and network access. Voice IDs must be checked by an actual audition; rate/pitch presets are not true emotion acting. Always listen to the resulting voice; a generated file is not automatically natural or upload-ready.
+`voice-audition` creates audition JSON files by default; add `--render` to synthesize one MP3 for each configured speaker/emotion combination. This requires the optional Edge TTS dependency and network access. Voice IDs must be checked by an actual audition; rate/pitch presets are not true emotion acting. The editable pronunciation dictionary is documented in [Hindi/Hinglish pronunciation lexicon](docs/PRONUNCIATION_LEXICON.md). Always listen to the resulting voice; a generated file is not automatically natural or upload-ready.
 
 ## Implemented
 - FFprobe media metadata inspection and FFmpeg contact sheets.
@@ -81,7 +81,7 @@ aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 - Pivot-based rotation and parent-child transforms for transparent image layers, enabling hierarchical 2D cut-out puppet rigs with manually keyed joints.
 - Optional headless Blender 4.4+ rendering adapter for existing `.blend` scenes (Blender installation required).
 - SRT caption overlays with eight selectable visual themes (`classic_box`, `clean`, `punch`, `word_pop`, `neon`, `comic`, `minimal`, `terminal`) and top/center/bottom safe positioning.
-- Optional Hindi Edge TTS adapter.
+- Optional Hindi Edge TTS adapter with an editable longest-match Hindi/Hinglish pronunciation lexicon applied before synthesis.
 - Optional narration + looped background music mix with voice loudness normalization, automatic music ducking and peak limiting.
 - Technical QC for file, video stream, resolution, frame rate, duration, portrait aspect and required audio.
 - Project scaffolding, pytest suite, Ruff lint and GitHub Actions CI.
