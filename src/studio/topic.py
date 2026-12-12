@@ -156,7 +156,8 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
         character = characters.get(speaker, characters[roles[0]])
         character_objects = [
             {"type": "image", "id": f"{speaker}_body", "path": character["body"],
-             "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain"},
+             "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",
+             "keyframes": [{"t": 0, "y": 570}, {"t": 0.5, "y": 560, "ease": "ease_in_out"}, {"t": 1, "y": 570}]},
             {"type": "image", "id": f"{speaker}_left_arm", "path": character["left_arm"],
              "x": 188, "y": 735, "w": 90, "h": 210, "fit": "contain", "pivot": [52, 30],
              "rotation": -8, "keyframes": [{"t": 0, "rotation": -8}, {"t": 0.5, "rotation": 24, "ease": "ease_in_out"}, {"t": 1, "rotation": -8}]},
@@ -165,7 +166,7 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
              "rotation": 8, "keyframes": [{"t": 0, "rotation": 8}, {"t": 0.5, "rotation": -22, "ease": "ease_in_out"}, {"t": 1, "rotation": 8}]},
             {"type": "image", "path": character["mouth_open"], "x": 230, "y": 570, "w": 260, "h": 555,
              "fit": "contain", "opacity": 0,
-             "keyframes": [{"t": 0, "opacity": 0}, {"t": 0.18, "opacity": 255}, {"t": 0.78, "opacity": 255}, {"t": 1, "opacity": 0}]},
+             "keyframes": [{"t": 0, "opacity": 0}, {"t": 0.12, "opacity": 255}, {"t": 0.22, "opacity": 0}, {"t": 0.34, "opacity": 255}, {"t": 0.46, "opacity": 0}, {"t": 0.58, "opacity": 255}, {"t": 0.70, "opacity": 0}, {"t": 0.82, "opacity": 255}, {"t": 1, "opacity": 0}]},
         ]
         rendered_scenes.append({
             "start": round(start, 3), "end": round(end, 3), "background": scene.get("background", background),
