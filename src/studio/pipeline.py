@@ -96,7 +96,10 @@ def produce_video(
     result = {
         "video": str(output),
         "voice": str(voice_path),
-        "sound_effects": str(sfx_path) if sfx_path else None,\n        "lip_sync": {"engine": "rhubarb-phonetic", "cue_count": lipsync_count,\n                     "file": str(lipsync_path) if lipsync_payload else None,\n                     "available": lipsync_payload is not None},
+        "sound_effects": str(sfx_path) if sfx_path else None,
+        "lip_sync": {"engine": "rhubarb-phonetic", "cue_count": lipsync_count,
+                     "file": str(lipsync_path) if lipsync_payload else None,
+                     "available": lipsync_payload is not None},
         "captions": str(captions_path),
         "captions_vtt": str(vtt_path),
         "alignment": alignment,
@@ -104,5 +107,6 @@ def produce_video(
         "technical_pass": report["technical_pass"],
         "qc": report,
     }
-    report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "
+", encoding="utf-8")
     return result
