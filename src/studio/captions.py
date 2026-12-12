@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import re
 from pathlib import Path
 from typing import TypedDict
@@ -40,7 +41,7 @@ def load_srt(path: str | Path) -> list[Caption]:
             raise ValueError(f"Invalid caption block: {block[:100]}")
         captions.append({"start": start, "end": end, "text": text})
     captions.sort(key=lambda item: item["start"])
-    for previous, current in zip(captions, captions[1:]):
+    for previous, current in itertools.pairwise(captions):
         if current["start"] < previous["end"]:
             raise ValueError("SRT captions overlap; correct timings before rendering.")
     return captions
