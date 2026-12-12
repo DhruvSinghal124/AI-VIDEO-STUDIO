@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from studio.storyboard import StoryboardError, validate_storyboard
@@ -51,4 +53,52 @@ def test_image_requires_path():
     story = valid_story()
     story["scenes"][0]["objects"][0] = {"type": "image"}
     with pytest.raises(StoryboardError):
+        validate_storyboard(story)
+
+
+@pytest.mark.parametrize("settings", [None, [], "bad"])
+def test_malformed_settings_are_rejected(settings):
+    story = valid_story()
+    story["settings"] = settings
+    with pytest.raises(StoryboardError, match="settings"):
+        validate_storyboard(story)
+
+
+@pytest.mark.parametrize("time_value", [math.nan, math.inf, -math.inf, "zero", True])
+def test_non_finite_or_non_numeric_scene_times_are_rejected(time_value):
+    story = valid_story()
+    story["scenes"][0]["start"] = time_value
+    with pytest.raises(StoryboardError):
+        validate_storyboard(story)
+
+
+@pytest.mark.parametrize("bad_object", [None, [], "text"])
+def test_non_object_layers_are_rejected(bad_object):
+    story = valid_story()
+    story["scenes"][0]["objects"][0] = bad_object
+    with pytest.raises(StoryboardError, match="must be an object"):
+        validate_storyboard(story)
+
+
+@pytest.mark.parametrize(
+    "frames",
+    [
+        [None],
+        [{"t": math.nan}],
+        [{"t": 0.5}, {"t": 0.5}],
+        [{"t": 0.8}, {"t": 0.2}],
+        [{"t": 0.2, "ease": "bounce"}],
+    ],
+)
+def test_malformed_keyframes_are_rejected(frames):
+    story = valid_story()
+    story["scenes"][0]["objects"][0]["keyframes"] = frames
+    with pytest.raises(StoryboardError):
+        validate_storyboard(story)
+
+
+def test_invalid_caption_size_is_rejected():
+    story = valid_story()
+    story["settings"]["caption_font_size"] = 4
+    with pytest.raises(StoryboardError, match="caption_font_size"):
         validate_storyboard(story)
