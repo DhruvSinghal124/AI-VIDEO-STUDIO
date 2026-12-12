@@ -32,6 +32,9 @@ work/
 *.ass
 
 # Secrets
+secrets/
+*token*.json
+*client_secrets*.json
 .env
 .env.*
 !.env.example
