@@ -8,7 +8,7 @@ from studio import pipeline
 def test_produce_video_runs_voice_alignment_render_and_qc(tmp_path: Path, monkeypatch):
     storyboard = tmp_path / "storyboard.json"
     storyboard.write_text(
-        '{"title":"demo","settings":{"width":720,"height":1280,"fps":24},'
+        '{"title":"demo","settings":{"width":720,"height":1280,"fps":24,"sfx_events":[{"type":"whoosh","start":0.1}]},'
         '"scenes":[{"start":0,"end":2,"objects":[]}]}',
         encoding="utf-8",
     )
@@ -37,7 +37,8 @@ def test_produce_video_runs_voice_alignment_render_and_qc(tmp_path: Path, monkey
 
     def fake_render(story, output, **kwargs):
         Path(output).write_bytes(b"mp4")
-        calls.append(("render", story["settings"].get("caption_style")))
+        assert Path(kwargs["sfx_path"]).is_file()
+        calls.append(("render", story["settings"].get("caption_style")) )
         return Path(output)
 
     def fake_qc(path, **kwargs):
@@ -59,6 +60,8 @@ def test_produce_video_runs_voice_alignment_render_and_qc(tmp_path: Path, monkey
     assert result["technical_pass"] is True
     assert Path(result["video"]).is_file()
     assert Path(result["voice"]).is_file()
+    assert Path(result["sound_effects"]).is_file()
+    assert sfx_events[0][1] == 2
     assert Path(result["captions"]).is_file()
     assert Path(result["captions_vtt"]).is_file()
     assert Path(result["qc_report"]).is_file()
