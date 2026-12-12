@@ -223,7 +223,7 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
     storyboard = {"title": plan["title"], "settings": {
         "width": width, "height": height, "fps": fps, "crf": 20,
         "caption_style": visual_style["caption_style"], "caption_position": "bottom",
-        "sfx_events": sfx_events, "sfx_volume": 0.45,
+        "sfx_events": sfx_events, "sfx_volume": 0.45,\n        "platform_safe_zone": True,
     }, "scenes": rendered_scenes}
     validate_storyboard(storyboard)
     dialogue = {"title": plan["title"], "language": "hi-IN", "segments": plan["segments"]}
