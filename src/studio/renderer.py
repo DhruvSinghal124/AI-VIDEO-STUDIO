@@ -12,6 +12,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 from .media import MediaToolError, require_tool
+from .captions import caption_at, load_srt
 from .storyboard import validate_storyboard
 
 
@@ -104,12 +105,14 @@ def render_storyboard(
     output: str | Path,
     narration: str | Path | None = None,
     font_path: str | None = None,
+    captions_path: str | Path | None = None,
 ) -> Path:
     validate_storyboard(storyboard)
     settings = storyboard.get("settings", {})
     width, height = int(settings.get("width", 1080)), int(settings.get("height", 1920))
     fps = int(settings.get("fps", 30))
     duration = max(float(scene["end"]) for scene in storyboard["scenes"])
+    captions = load_srt(captions_path) if captions_path else []
     output_path = Path(output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     ffmpeg = require_tool("ffmpeg")
@@ -130,6 +133,22 @@ def render_storyboard(
             for obj in scene.get("objects", []):
                 state = _state(obj, local, scene_duration)
                 _draw_object(draw, obj, state, font_path)
+            active_caption = caption_at(captions, timestamp) if captions else None
+            if active_caption:
+                cap_font = _font(int(settings.get("caption_font_size", 44)), font_path)
+                lines = active_caption.splitlines()[:2]
+                line_heights = [draw.textbbox((0, 0), line, font=cap_font)[3] for line in lines]
+                text_height = sum(line_heights) + max(0, len(lines) - 1) * 8
+                text_width = max(draw.textbbox((0, 0), line, font=cap_font)[2] for line in lines)
+                box_w = min(width - 80, text_width + 56)
+                box_h = text_height + 34
+                box_x = (width - box_w) // 2
+                box_y = height - int(height * 0.13) - box_h
+                draw.rounded_rectangle((box_x, box_y, box_x + box_w, box_y + box_h), radius=18, fill=(0, 0, 0, 190))
+                cursor_y = box_y + 16
+                for line, line_h in zip(lines, line_heights):
+                    draw.text((width // 2, cursor_y), line, font=cap_font, fill="#ffffff", anchor="ma", stroke_width=1, stroke_fill="#111111")
+                    cursor_y += line_h + 8
             image.convert("RGB").save(frame_dir / f"frame_{frame_no:06d}.jpg", quality=92)
         command = [
             ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
