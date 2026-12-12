@@ -78,3 +78,49 @@ def render_pocket_dialogue(
         if result.returncode:
             raise RuntimeError(result.stderr.strip() or "Pocket TTS audio conversion failed.")
     return output
+
+
+
+def render_pocket_audition_set(
+    source_script: str | Path,
+    output_dir: str | Path,
+    profiles_path: str | Path = "config/voice_profiles.json",
+    *,
+    config_uri: str = HINDI_CONFIG,
+    default_voice: str = DEFAULT_HINDI_VOICE,
+) -> list[Path]:
+    """Render one short sample per speaker while loading the Hindi model only once."""
+    try:
+        import numpy as np
+        import scipy.io.wavfile
+        from pocket_tts import TTSModel
+    except ImportError as exc:
+        raise RuntimeError('Install the optional extra: pip install -e ".[pocket]"') from exc
+    from .voice_script import load_voice_config
+
+    script = json.loads(Path(source_script).read_text(encoding="utf-8"))
+    config = load_voice_config(profiles_path)
+    first_text = next((item["text"] for item in script.get("segments", []) if item.get("text")), "")
+    if not first_text:
+        raise ValueError("Dialogue script contains no text for voice auditions.")
+    model = TTSModel.load_model(config=config_uri, temp=0.7)
+    root = Path(output_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    outputs = []
+    for role, speaker in config["speakers"].items():
+        voice_uri = speaker.get("pocket_voice", default_voice)
+        voice_state = model.get_state_for_audio_prompt(voice_uri, truncate=True)
+        audio = model.generate_audio(voice_state, first_text)
+        samples = np.clip(audio.detach().cpu().numpy(), -1.0, 1.0)
+        wav_path = root / f"pocket_audition_{role}.wav"
+        scipy.io.wavfile.write(wav_path, model.sample_rate, (samples * 32767).astype(np.int16))
+        mp3_path = root / f"pocket_audition_{role}.mp3"
+        result = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(wav_path),
+             "-codec:a", "libmp3lame", "-q:a", "3", str(mp3_path)],
+            capture_output=True, text=True, check=False,
+        )
+        if result.returncode:
+            raise RuntimeError(result.stderr.strip() or "Pocket voice audition conversion failed.")
+        outputs.append(mp3_path)
+    return outputs
