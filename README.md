@@ -233,3 +233,7 @@ aivs critique-video outputs/final.mp4 --output work/visual_critique --samples 12
 ```
 
 The command extracts evenly spaced frames, sends them to the local Ollama vision endpoint, and saves a JSON + Markdown critique with a model score, strengths, timestamped visual issues, consistency observations and recommendations. It checks sampled composition, subject clarity, contrast, palette, text readability and safe margins. It does not prove motion smoothness, audio quality, lip-sync or story accuracy; watch the full video and inspect every flagged timestamp before publishing. The source video and sampled frames remain local.
+
+### Emotion-driven character acting
+
+Topic-generated characters now use reusable facial expression sprites (neutral, warm, sad, suspense, excited, angry and comedic) and emotion-specific two-bone IK arm gesture poses. The emotion assigned to each dialogue segment selects the matching face and gesture in its scene. This is a lightweight procedural 2D acting layer; it is not a deformable 3D rig or a substitute for reviewing acting and continuity in the rendered video.
