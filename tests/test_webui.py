@@ -30,5 +30,5 @@ def test_editor_overrides_reject_invalid_json_before_render(tmp_path):
 
 
 def test_render_requires_explicit_voice_approval():
-    with pytest.raises(ValueError, match="approve"):
+    with pytest.raises(ValueError, match="approval"):
         render_approved_short({"output": "unused.mp4"}, False)
