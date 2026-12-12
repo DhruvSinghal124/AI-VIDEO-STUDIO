@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 import subprocess
 import tempfile
@@ -10,8 +11,8 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .media import MediaToolError, require_tool
 from .captions import caption_at, load_srt
+from .media import MediaToolError, require_tool
 from .storyboard import validate_storyboard
 
 
@@ -53,7 +54,7 @@ def _state(obj: dict[str, Any], local_time: float, scene_duration: float) -> dic
         return {**base, **{k: v for k, v in frames[0].items() if k != "t"}}
     if t >= float(frames[-1]["t"]):
         return {**base, **{k: v for k, v in frames[-1].items() if k != "t"}}
-    for left, right in zip(frames, frames[1:]):
+    for left, right in itertools.pairwise(frames):
         lt, rt = float(left["t"]), float(right["t"])
         if lt <= t <= rt:
             progress = _ease((t - lt) / max(rt - lt, 1e-6), right.get("ease", "linear"))
@@ -215,8 +216,8 @@ def render_storyboard(
             if narration and music_path:
                 command += [
                     "-filter_complex",
-                    "[1:a]volume=1.0[voice];[2:a]volume=0.16[music];"
-                    "[voice][music]amix=inputs=2:duration=first:dropout_transition=2[aout]",
+                    ("[1:a]volume=1.0[voice];[2:a]volume=0.16[music];"
+                     "[voice][music]amix=inputs=2:duration=first:dropout_transition=2[aout]"),
                     "-map", "[aout]", "-shortest",
                 ]
             else:
