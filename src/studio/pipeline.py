@@ -1,0 +1,80 @@
+"""End-to-end local production orchestration for prepared storyboards and dialogue."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from .alignment import transcribe_audio_to_srt
+from .qc import quality_report
+from .renderer import render_storyboard
+from .storyboard import load_storyboard
+from .voice_script import render_dialogue
+
+
+def produce_video(
+    storyboard_path: str | Path,
+    dialogue_path: str | Path,
+    output_path: str | Path,
+    *,
+    profiles_path: str | Path = "config/voice_profiles.json",
+    music_path: str | Path | None = None,
+    font_path: str | None = None,
+    model_size: str = "small",
+    language: str = "hi",
+    device: str = "cpu",
+    caption_style: str | None = None,
+) -> dict[str, Any]:
+    """Generate dialogue audio, align captions, render MP4 and write a technical QC report."""
+    output = Path(output_path)
+    if output.suffix.lower() != ".mp4":
+        raise ValueError("Output path must end in .mp4.")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    storyboard = load_storyboard(storyboard_path)
+    if caption_style is not None:
+        from .caption_styles import CAPTION_STYLES
+
+        if caption_style not in CAPTION_STYLES:
+            raise ValueError(f"Unknown caption style {caption_style!r}.")
+        storyboard.setdefault("settings", {})["caption_style"] = caption_style
+
+    voice_path = output.with_name(f"{output.stem}.voice.mp3")
+    captions_path = output.with_suffix(".srt")
+    report_path = output.with_suffix(".qc.json")
+
+    render_dialogue(dialogue_path, voice_path, profiles_path)
+    alignment = transcribe_audio_to_srt(
+        voice_path,
+        captions_path,
+        model_size=model_size,
+        language=language,
+        device=device,
+    )
+    render_storyboard(
+        storyboard,
+        output,
+        narration=voice_path,
+        font_path=font_path,
+        captions_path=captions_path,
+        music_path=music_path,
+    )
+    settings = storyboard.get("settings", {})
+    report = quality_report(
+        output,
+        expected_width=settings.get("width"),
+        expected_height=settings.get("height"),
+        expected_fps=settings.get("fps"),
+        require_audio=True,
+    )
+    result = {
+        "video": str(output),
+        "voice": str(voice_path),
+        "captions": str(captions_path),
+        "alignment": alignment,
+        "qc_report": str(report_path),
+        "technical_pass": report["technical_pass"],
+        "qc": report,
+    }
+    report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return result
