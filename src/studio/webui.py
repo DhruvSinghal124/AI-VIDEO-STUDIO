@@ -7,7 +7,7 @@ from pathlib import Path
 from .pipeline import produce_video
 from .style_registry import STYLES
 from .topic import build_assets, generate_plan, package_delivery
-from .voice_script import render_audition_set
+from .voice_script import load_voice_config, render_audition_set
 
 
 def prepare_short(
@@ -15,6 +15,9 @@ def prepare_short(
     duration: int,
     visual_style: str,
     tone: str,
+    narrator_voice: str | None = None,
+    male_voice: str | None = None,
+    female_voice: str | None = None,
     output_root: str = "outputs",
 ) -> tuple[dict[str, str], str, list[str]]:
     """Create the script/storyboard and synthesize audition samples before video rendering."""
@@ -26,12 +29,20 @@ def prepare_short(
     project_dir = root / (safe_stem or "short")
     plan = generate_plan(topic.strip(), duration=int(duration), tone=tone)
     assets = build_assets(plan, project_dir, style=visual_style)
-    auditions = render_audition_set(assets["dialogue"], project_dir / "voice_auditions")
+    profiles = load_voice_config("config/voice_profiles.json")
+    selected = {"narrator": narrator_voice, "character_male": male_voice, "character_female": female_voice}
+    for role, voice in selected.items():
+        if voice:
+            profiles["speakers"][role]["voice"] = voice
+    profiles_path = project_dir / "voice_profiles.json"
+    profiles_path.write_text(json.dumps(profiles, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    auditions = render_audition_set(assets["dialogue"], project_dir / "voice_auditions", profiles_path)
     state = {
         "project_dir": str(project_dir),
         "storyboard": assets["storyboard"],
         "dialogue": assets["dialogue"],
         "output": str(root / f"{safe_stem or 'short'}.mp4"),
+        "profiles": str(profiles_path),
     }
     preview = json.dumps({
         "title": plan["title"], "hook": plan["hook"],
@@ -51,6 +62,7 @@ def render_approved_short(state: dict[str, str], approved: bool) -> tuple[str, s
     result = produce_video(
         state["storyboard"], state["dialogue"], output,
         model_size="tiny", language="hi", device="cpu",
+        profiles_path=state.get("profiles", "config/voice_profiles.json"),
     )
     project_dir = Path(state["project_dir"])
     delivery = package_delivery(project_dir, output, result)
@@ -68,6 +80,8 @@ def launch() -> None:
     except ImportError as exc:
         raise RuntimeError('Install the UI extra with: pip install -e ".[ui]"') from exc
 
+    voice_config = load_voice_config("config/voice_profiles.json")
+    voice_choices = sorted({speaker["voice"] for speaker in voice_config["speakers"].values()})
     with gr.Blocks(title="AI Video Studio", theme=gr.themes.Soft(), css="""
         .gradio-container {max-width: 1120px !important}
         #hero {padding: 26px 30px; border-radius: 18px; background: #101827; color: #fff}
@@ -85,6 +99,9 @@ def launch() -> None:
                     ["curiosity and suspense", "emotional", "comedy", "motivational", "educational"],
                     value="curiosity and suspense", label="Story tone",
                 )
+                narrator_voice = gr.Dropdown(voice_choices, value=voice_config["speakers"]["narrator"]["voice"], label="Narrator voice")
+                male_voice = gr.Dropdown(voice_choices, value=voice_config["speakers"]["character_male"]["voice"], label="Male character voice")
+                female_voice = gr.Dropdown(voice_choices, value=voice_config["speakers"]["character_female"]["voice"], label="Female character voice")
                 prepare = gr.Button("1. Create story & voice auditions", variant="primary")
                 script = gr.Code(label="Review generated script", language="json")
                 auditions = gr.File(label="Listen to speaker/emotion auditions", file_count="multiple")
@@ -99,7 +116,7 @@ def launch() -> None:
             upload_pack = gr.File(label="Upload metadata")
             bundle = gr.File(label="Complete project ZIP")
         prepare.click(
-            prepare_short, inputs=[topic, duration, style, tone],
+            prepare_short, inputs=[topic, duration, style, tone, narrator_voice, male_voice, female_voice],
             outputs=[state, script, auditions],
         )
         render.click(
