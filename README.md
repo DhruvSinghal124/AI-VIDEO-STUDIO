@@ -69,7 +69,7 @@ aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 - Numeric keyframes with linear/ease-in/ease-out/ease-in-out easing.\n- Pivot-based rotation for transparent image layers, enabling manually keyed 2D cut-out puppet limbs.
 - SRT caption overlays.
 - Optional Hindi Edge TTS adapter.
-- Optional narration + looped background music mix.
+- Optional narration + looped background music mix with voice loudness normalization, automatic music ducking and peak limiting.
 - Technical QC for file, video stream, resolution, frame rate, duration, portrait aspect and required audio.
 - Project scaffolding, pytest suite, Ruff lint and GitHub Actions CI.
 
