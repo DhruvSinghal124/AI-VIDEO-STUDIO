@@ -1,6 +1,6 @@
 import math
 
-import math\n\nimport pytest
+import pytest
 
 from studio.storyboard import StoryboardError, validate_storyboard
 
