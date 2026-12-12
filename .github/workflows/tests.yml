@@ -20,6 +20,8 @@ jobs:
       - run: aivs blender-check --help
       - run: aivs blender-render --help
       - run: aivs caption-styles
+      - run: aivs visual-styles
+      - run: aivs studio --help
       - run: ruff check src tests scripts
       - run: pytest -q
       - run: python -m compileall -q src
