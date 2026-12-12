@@ -5,9 +5,11 @@ claim that hooks are viral or that text-only graphics are equivalent to generate
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
+import zipfile
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -208,3 +210,50 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
     plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"storyboard": str(storyboard_path), "dialogue": str(dialogue_path),
             "upload_pack": str(metadata_path), "thumbnail": str(thumb_path), "plan": str(plan_path)}
+
+
+
+def package_delivery(project_dir: str | Path, video_path: str | Path, result: dict[str, Any]) -> dict[str, str]:
+    """Create a reproducible delivery folder, SHA-256 manifest and ZIP project bundle."""
+    root = Path(project_dir)
+    delivery = root / "delivery"
+    delivery.mkdir(parents=True, exist_ok=True)
+    candidates = {
+        "final_video.mp4": Path(video_path),
+        "captions.srt": Path(result.get("captions", "")),
+        "captions.vtt": Path(result.get("captions_vtt", "")),
+        "voice.mp3": Path(result.get("voice", "")),
+        "technical_qc.json": Path(result.get("qc_report", "")),
+        "upload_pack.json": root / "upload_pack.json",
+        "thumbnail_concept.jpg": root / "thumbnail_concept.jpg",
+        "topic_plan.json": root / "topic_plan.json",
+    }
+    copied: list[Path] = []
+    for name, source in candidates.items():
+        if str(source) and source.is_file():
+            destination = delivery / name
+            if source.resolve() != destination.resolve():
+                shutil.copy2(source, destination)
+            copied.append(destination)
+    manifest = {
+        "format_version": 1,
+        "video": str(Path(video_path).name),
+        "files": [
+            {"path": path.relative_to(root).as_posix(),
+             "size_bytes": path.stat().st_size,
+             "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+            for path in sorted(copied)
+        ],
+        "notes": [
+            "Generated locally from the saved topic plan and source storyboard.",
+            "Review visual quality, Hindi pronunciation, caption timing and factual claims before publishing.",
+        ],
+    }
+    manifest_path = delivery / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    bundle_path = root / "project_bundle.zip"
+    with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(root.rglob("*")):
+            if path.is_file() and path != bundle_path:
+                archive.write(path, path.relative_to(root).as_posix())
+    return {"bundle": str(bundle_path), "manifest": str(manifest_path)}
