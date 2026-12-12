@@ -94,7 +94,7 @@ def _parse_model_response(payload: dict[str, Any]) -> dict[str, Any]:
     elif isinstance(response, dict):
         critique = response
     else:
-        raise ValueError("Story critic response must be a JSON object.")
+        raise TypeError("Story critic response must be a JSON object.")
     score = critique.get("overall_score")
     if not isinstance(score, (int, float)) or not 0 <= score <= 10:
         raise ValueError("Story critic must return an overall_score from 0 to 10.")
