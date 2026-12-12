@@ -104,3 +104,23 @@ def test_topic_storyboard_contains_timed_sfx_events(tmp_path):
     assert any(event["type"] == "impact" for event in events)
     assert any(event["type"] == "chime" for event in events)
     assert all(event["start"] >= 0 for event in events)
+
+
+def test_build_assets_uses_dialogue_emotion_for_expression_and_gesture(tmp_path):
+    excited = sample_plan()
+    excited["segments"][0]["emotion"] = "excited"
+    build_assets(excited, tmp_path / "excited")
+    sad = sample_plan()
+    sad["segments"][0]["emotion"] = "sad"
+    build_assets(sad, tmp_path / "sad")
+    excited_story = json.loads((tmp_path / "excited/source/storyboard.json").read_text(encoding="utf-8"))
+    sad_story = json.loads((tmp_path / "sad/source/storyboard.json").read_text(encoding="utf-8"))
+    excited_objects = excited_story["scenes"][0]["objects"]
+    sad_objects = sad_story["scenes"][0]["objects"]
+    excited_expression = next(obj for obj in excited_objects if obj.get("id") == "narrator_expression")
+    sad_expression = next(obj for obj in sad_objects if obj.get("id") == "narrator_expression")
+    assert "expression_excited.png" in excited_expression["path"]
+    assert "expression_sad.png" in sad_expression["path"]
+    excited_arm = next(obj for obj in excited_objects if obj.get("id") == "narrator_left_upper")
+    sad_arm = next(obj for obj in sad_objects if obj.get("id") == "narrator_left_upper")
+    assert excited_arm["keyframes"][0]["rotation"] != sad_arm["keyframes"][0]["rotation"]
