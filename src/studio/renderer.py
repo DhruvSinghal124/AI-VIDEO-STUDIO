@@ -106,6 +106,7 @@ def render_storyboard(
     narration: str | Path | None = None,
     font_path: str | None = None,
     captions_path: str | Path | None = None,
+    music_path: str | Path | None = None,
 ) -> Path:
     validate_storyboard(storyboard)
     settings = storyboard.get("settings", {})
@@ -154,19 +155,38 @@ def render_storyboard(
             ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
             "-framerate", str(fps), "-i", str(frame_dir / "frame_%06d.jpg"),
         ]
+        audio_inputs = 0
         if narration:
             audio_path = Path(narration)
             if not audio_path.is_file():
                 raise FileNotFoundError(audio_path)
-            command += ["-i", str(audio_path), "-map", "0:v:0", "-map", "1:a:0", "-shortest"]
+            command += ["-i", str(audio_path)]
+            audio_inputs += 1
+        if music_path:
+            music_file = Path(music_path)
+            if not music_file.is_file():
+                raise FileNotFoundError(music_file)
+            command += ["-stream_loop", "-1", "-i", str(music_file)]
+            audio_inputs += 1
+        if audio_inputs:
+            command += ["-map", "0:v:0"]
+            if narration and music_path:
+                command += [
+                    "-filter_complex",
+                    "[1:a]volume=1.0[voice];[2:a]volume=0.16[music];"
+                    "[voice][music]amix=inputs=2:duration=first:dropout_transition=2[aout]",
+                    "-map", "[aout]", "-shortest",
+                ]
+            else:
+                command += ["-map", "1:a:0", "-shortest"]
         command += [
             "-c:v", settings.get("video_codec", "libx264"),
             "-preset", settings.get("preset", "medium"),
             "-crf", str(settings.get("crf", 18)),
             "-pix_fmt", "yuv420p",
         ]
-        if narration:
-            command += ["-c:a", "aac", "-b:a", "192k"]
+        if audio_inputs:
+            command += ["-c:a", "aac", "-b:a", settings.get("audio_bitrate", "192k")]
         else:
             command += ["-an"]
         command += ["-movflags", "+faststart", str(output_path)]
