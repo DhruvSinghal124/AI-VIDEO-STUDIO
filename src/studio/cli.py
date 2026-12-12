@@ -1,0 +1,70 @@
+"""Command-line interface for AI Video Studio."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from .media import make_contact_sheet, probe_media
+from .qc import quality_report
+from .renderer import render_storyboard
+from .storyboard import load_storyboard, validate_storyboard
+
+
+def _write_json(data: object, path: str | None = None) -> None:
+    output = json.dumps(data, ensure_ascii=False, indent=2)
+    if path:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(output + "\n", encoding="utf-8")
+    print(output)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="aivs", description="AI Video Studio local production toolkit")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    inspect = sub.add_parser("inspect", help="Inspect media metadata with ffprobe")
+    inspect.add_argument("video")
+    inspect.add_argument("--out")
+
+    sheet = sub.add_parser("contact-sheet", help="Extract a contact sheet from a reference video")
+    sheet.add_argument("video")
+    sheet.add_argument("--out", required=True)
+    sheet.add_argument("--frames", type=int, default=12)
+
+    validate = sub.add_parser("validate-story", help="Validate a storyboard JSON file")
+    validate.add_argument("storyboard")
+
+    render = sub.add_parser("render", help="Render storyboard JSON to MP4")
+    render.add_argument("storyboard")
+    render.add_argument("--out", required=True)
+    render.add_argument("--audio")
+    render.add_argument("--font")
+
+    qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
+    qc.add_argument("video")
+    qc.add_argument("--width", type=int)
+    qc.add_argument("--height", type=int)
+    qc.add_argument("--fps", type=int)
+    qc.add_argument("--require-audio", action="store_true")
+    qc.add_argument("--out")
+
+    args = parser.parse_args()
+    if args.command == "inspect":
+        _write_json(probe_media(args.video), args.out)
+    elif args.command == "contact-sheet":
+        result = make_contact_sheet(args.video, args.out, args.frames)
+        print(result)
+    elif args.command == "validate-story":
+        validate_storyboard(load_storyboard(args.storyboard))
+        print("Storyboard valid.")
+    elif args.command == "render":
+        result = render_storyboard(load_storyboard(args.storyboard), args.out, args.audio, args.font)
+        print(result)
+    elif args.command == "qc":
+        _write_json(quality_report(args.video, args.width, args.height, args.fps, args.require_audio), args.out)
+
+
+if __name__ == "__main__":
+    main()
