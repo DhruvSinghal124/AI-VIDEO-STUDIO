@@ -10,7 +10,7 @@ def valid_story():
         "scenes": [
             {"start": 0, "end": 2, "background": "#000000", "objects": [
                 {"type": "text", "x": 10, "y": 10, "text": "hello"}
-            ]}
+            ]},
         ],
     }
 
@@ -29,6 +29,13 @@ def test_missing_title_fails():
 def test_overlapping_scenes_fail():
     story = valid_story()
     story["scenes"].append({"start": 1, "end": 3, "objects": []})
+    with pytest.raises(StoryboardError):
+        validate_storyboard(story)
+
+
+def test_timeline_gap_fails():
+    story = valid_story()
+    story["scenes"].append({"start": 3, "end": 4, "objects": []})
     with pytest.raises(StoryboardError):
         validate_storyboard(story)
 
