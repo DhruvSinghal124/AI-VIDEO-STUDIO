@@ -43,19 +43,23 @@ def apply_editor_overrides(
     dialogue_json: str | None,
 ) -> None:
     """Validate and persist user-edited storyboard/dialogue JSON before rendering."""
+    storyboard = None
+    dialogue = None
     if storyboard_json and storyboard_json.strip():
         storyboard = json.loads(storyboard_json)
         if not isinstance(storyboard, dict):
             raise TypeError("Storyboard editor must contain a JSON object.")
         validate_storyboard(storyboard)
-        Path(state["storyboard"]).write_text(
-            json.dumps(storyboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
     if dialogue_json and dialogue_json.strip():
         dialogue = json.loads(dialogue_json)
         if not isinstance(dialogue, dict):
             raise TypeError("Dialogue editor must contain a JSON object.")
         _validate_dialogue(dialogue)
+    if storyboard is not None:
+        Path(state["storyboard"]).write_text(
+            json.dumps(storyboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    if dialogue is not None:
         Path(state["dialogue"]).write_text(
             json.dumps(dialogue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
