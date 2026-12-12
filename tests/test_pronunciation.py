@@ -37,10 +37,13 @@ def test_empty_lexicon_is_a_noop():
     assert apply_pronunciation_lexicon("नमस्ते", {}) == ("नमस्ते", {})
 
 
-@pytest.mark.parametrize(
-    "value",
-    [None, [], {"AI": ""}, {"": "ए आई"}, {"AI": 12}],
-)
-def test_invalid_lexicon_is_rejected(value):
+@pytest.mark.parametrize("value", [None, []])
+def test_non_object_lexicon_is_rejected(value):
+    with pytest.raises(TypeError):
+        validate_pronunciation_lexicon(value)
+
+
+@pytest.mark.parametrize("value", [{"AI": ""}, {"": "ए आई"}, {"AI": 12}])
+def test_invalid_lexicon_entries_are_rejected(value):
     with pytest.raises(ValueError):
         validate_pronunciation_lexicon(value)
