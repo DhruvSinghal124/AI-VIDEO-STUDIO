@@ -67,3 +67,24 @@ each app before publishing because interface overlays vary by device and placeme
 
 All models and third-party tools remain optional. No paid API, model download, public
 share endpoint or voice cloning is started automatically.
+
+
+## Optional local AI scene backgrounds (ComfyUI)
+
+The topic builder can request one generated background plate per scene from a ComfyUI
+server running on loopback. It uses the standard ComfyUI HTTP prompt/history/view API
+and a small 512×768, 14-step workflow intended for an installed SD 1.5 checkpoint.
+Generated stills receive a slow push-in camera move in the renderer; the existing
+articulated puppet, captions and SFX remain separate layers.
+
+Start ComfyUI locally, install a pruned SD 1.5 checkpoint that fits available memory,
+then run:
+
+```powershell
+aivs auto "A mystery in an Indian hostel" --out outputs/hostel.mp4 --comfyui-url http://127.0.0.1:8188 --comfyui-checkpoint "your-sd15-checkpoint.safetensors"
+```
+
+Leave the ComfyUI URL out to use the deterministic CPU scene renderer. The adapter
+rejects non-loopback hosts so prompts and generated content are not silently sent to
+a remote service. AI still backgrounds are not AI-generated motion video; character
+animation, camera movement, sound and editing are assembled locally.
