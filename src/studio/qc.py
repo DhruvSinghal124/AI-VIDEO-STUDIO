@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from fractions import Fraction
+from pathlib import Path
 from typing import Any
 
 from .media import probe_media
