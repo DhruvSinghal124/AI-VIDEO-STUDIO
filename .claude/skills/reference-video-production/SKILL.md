@@ -35,14 +35,17 @@ Install using `docs/SETUP_WINDOWS.md`. Commands:
 
 The current renderer supports text, rectangles, ellipses, lines, local image layers, numeric keyframes, SRT caption overlays, optional narration and optional background music mixing. It is not a generative AI video system and does not provide character rigs, advanced compositing, automatic speech alignment, lip-sync, SFX generation, or automatic story/image/video generation.
 
-## 6. Hindi voice and synchronization
+## 6. Voice-first production gate (critical)
+Voice is the emotional lead for narration-led Shorts. Do not treat it as optional or accept a robotic voice merely because a file was generated. Read `docs/VOICE_FIRST_ROADMAP.md` and audition with `docs/VOICE_AUDITION_SCRIPT.md`. Compare candidate Hindi/Hinglish TTS performances on the same script, including neutral, emotional, suspense, energetic and dialogue samples. Human-listen and score pronunciation, naturalness, emotional range, code-switching and consistency. Do not declare a model winner without actual listening tests. Lock approved narration before animation; captions must align to the final audio. A technical MP3 export is not a quality pass.
+
+## 7. Hindi voice and synchronization
 Prefer authorized human narration or free Hindi TTS that passes listening checks. Edge TTS requires internet and its availability/terms may change. Do not clone an identifiable person's voice without explicit permission. Listen for pronunciation, stress, pauses, emotion, clipping, noise and intelligibility. Review captions against final audio.
 
-## 7. Motion quality
+## 8. Motion quality
 Use layered assets, articulated movement, parallax, secondary motion and motivated camera movement where tools permit. A camera zoom over a static image is not equivalent to animation. The current renderer has limited image/shape keyframes; do not call its basic demo a polished animated film.
 
-## 8. Quality control
+## 9. Quality control
 Run `docs/QUALITY_CONTROL.md`. Inspect the final encoded MP4, not just storyboard or frames. Record actual results. Any critical failure means preview, not upload-ready.
 
-## 9. Final response
+## 10. Final response
 Report selected style, evidence actually reviewed, tools/cost status, output duration/resolution, QC results and limitations. Never claim a deliverable exists until rendered and verified.
