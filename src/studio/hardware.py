@@ -8,6 +8,7 @@ import json
 import platform
 import shutil
 import subprocess
+import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -119,7 +120,7 @@ def collect_hardware_report(*, comfyui_url: str = "http://127.0.0.1:8188") -> di
         cuda = {"available": False, "detail": str(exc)[:300]}
 
     required = {
-        "python_3_10_plus": tuple(platform.python_version_tuple()[:2]) >= ("3", "10"),
+        "python_3_10_plus": sys.version_info >= (3, 10),
         "ffmpeg": commands["ffmpeg"]["available"],
         "ffprobe": commands["ffprobe"]["available"],
         "pillow": packages["PIL"],
