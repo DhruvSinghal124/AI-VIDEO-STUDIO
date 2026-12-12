@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import itertools
 import re
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -78,7 +79,7 @@ def evaluate_lipsync(
     speech_coverage = covered_word_duration / total_word_duration if total_word_duration else 0.0
 
     gaps = []
-    for previous, current in zip(valid_words, valid_words[1:]):
+    for previous, current in itertools.pairwise(valid_words):
         gap_start, gap_end = previous["end"], current["start"]
         if gap_end - gap_start >= silence_gap_seconds:
             gaps.append({"start": gap_start, "end": gap_end})
@@ -98,7 +99,7 @@ def evaluate_lipsync(
 
     cue_overlaps = sum(
         current["start"] < previous["end"] - 0.01
-        for previous, current in zip(ordered_cues, ordered_cues[1:])
+        for previous, current in itertools.pairwise(ordered_cues)
     )
     timeline_integrity = 1.0 - min(1.0, cue_overlaps / max(1, len(ordered_cues) - 1))
 
