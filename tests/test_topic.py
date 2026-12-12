@@ -67,3 +67,18 @@ def test_package_delivery_creates_zip_and_sha256_manifest(tmp_path):
     assert manifest["files"]
     assert any(item["path"] == "delivery/final_video.mp4" for item in manifest["files"])
     assert len(next(item for item in manifest["files"] if item["path"] == "delivery/final_video.mp4")["sha256"]) == 64
+
+
+
+def test_validate_rejects_out_of_range_dialogue_pause():
+    plan = sample_plan()
+    plan["segments"][0]["pause_after_ms"] = 9000
+    with pytest.raises(ValueError, match="pause_after_ms"):
+        _validate_plan(plan)
+
+
+def test_validate_rejects_invalid_scene_background():
+    plan = sample_plan()
+    plan["scenes"][0]["background"] = "not-a-color"
+    with pytest.raises(ValueError, match="hex color"):
+        _validate_plan(plan)
