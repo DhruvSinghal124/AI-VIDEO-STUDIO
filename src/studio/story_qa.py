@@ -161,7 +161,7 @@ def evaluate_story_plan(
         try:
             model_review = {"status": "COMPLETE", "model": model,
                             "critique": _call_ollama(plan, model=model, base_url=base_url, timeout=timeout)}
-        except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+        except (urllib.error.URLError, TimeoutError, ValueError, TypeError, OSError) as exc:
             model_review = {"status": "UNAVAILABLE", "model": model, "error": str(exc)}
     return {
         "status": "REVIEW_REQUIRED",
