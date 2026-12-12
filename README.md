@@ -34,7 +34,7 @@ python scripts/inspect_reference_set.py --input references --output work/referen
 
 The batch script creates metadata and contact sheets; it does not listen to audio or replace human visual analysis. All twelve written visual analyses are stored in [reference_analyses](docs/reference_analyses/), with a dedicated [style profile](docs/styles/) for each video. The eight original analyses used eight sampled frames per video; the four newer analyses used sixteen sampled frames per video.
 
-### Optional local Hindi/Hinglish transcription
+### Word-synced captions from approved narration\n\nAfter generating and approving a narration MP3, create short captions using decoder word timestamps:\n\n```powershell\npip install -e ".[audio]"\naivs align-audio outputs/narration.mp3 --out outputs/narration.srt --language hi --device cpu\n```\n\nThe command writes an SRT and a companion `.alignment.json` report. It uses faster-whisper word timestamp estimates, not forced alignment. Review Hindi transcription, punctuation and cue boundaries before rendering. CPU `int8` is the default; the first run downloads the selected model.\n\n### Optional local Hindi/Hinglish transcription
 ```powershell
 pip install -e ".[audio]"
 python scripts/transcribe_references.py --input references --output work/transcripts --model small --language hi
