@@ -1,29 +1,38 @@
-# Reference Inventory
+# Reference Inventory — 12 Videos
 
-Tracks evidence and source availability. Update only after verifying files.
+This inventory separates verified media metadata, sampled visual analysis, audio review, and missing evidence. Raw MP4s are intentionally not committed to this private GitHub repository; keep them in private local storage.
 
-| ID | Expected file | Working style label | Visual analysis | Audio analysis | Source availability |
-|---|---|---|---|---|---|
-| 01 | VIDEO_01.mp4 | Lamp-lit Diary — painterly romance | Prior summary only | Not verified | Not in this repo; check project attachments |
-| 02 | VIDEO_02.mp4 | Folk Puppet Epic — mythology | Prior summary only | Not verified | Not in this repo; check project attachments |
-| 03 | VIDEO_03.mp4 | 3D Brand Story — Unicapp ad | Prior summary only | Not verified | Not in this repo; check project attachments |
-| 04 | VIDEO_04.mp4 | Paper Mohalla — paper-craft shayari | Prior summary only | Not verified | Not in this repo; check project attachments |
-| 05 | VIDEO_05.mp4 | Kinetic Poetry Night — 2D kinetic Hindi poetry | Prior summary only | Not verified | Not in this repo; check project attachments |
-| 06 | VIDEO_06.mp4 | Toy-board Nostalgia — Snakes & Ladders | Prior summary only | Not verified | Not in this repo; check project attachments |
-| 07 | VIDEO_07.mp4 | Explainer Mascot — science explainer | Prior summary only | Not verified | Not in this repo; check project attachments |
-| 08 | VIDEO_08.mp4 | Vaidya's Clinic — Ayurveda explainer | Prior summary only | Not verified | Not in this repo; check project attachments |
-| 09 | VIDEO_09.mp4 | Pending inspection | Pending | Pending | Supplied separately; not in repo |
-| 10 | VIDEO_10.mp4 | Pending inspection | Pending | Pending | Supplied separately; not in repo |
-| 11 | VIDEO_11.mp4 | Pending inspection | Pending | Pending | Supplied separately; not in repo |
-| 12 | VIDEO_12.mp4 | Pending inspection | Pending | Pending | Supplied separately; not in repo |
+| ID | File | Working style | Duration | Resolution / FPS | Video review | Audio review |
+|---|---|---|---:|---|---|---|
+| 01 | VIDEO_01.mp4 | Lamp-lit Diary | 53.20 s | 720x1280 / 30 | 8 sampled frames + analysis | AAC present; not listened |
+| 02 | VIDEO_02.mp4 | Folk Puppet Epic | 64.40 s | 720x1280 / 30 | 8 sampled frames + analysis | AAC present; not listened |
+| 03 | VIDEO_03.mp4 | 3D Brand Story | 39.70 s | 720x1280 / 30 | 8 sampled frames + analysis | AAC present; not listened |
+| 04 | VIDEO_04.mp4 | Paper Mohalla | 35.80 s | 720x1280 / 30 | 8 sampled frames + analysis | AAC present; not listened |
+| 05 | VIDEO_05.mp4 | Kinetic Poetry Night | 42.60 s | 720x1280 / 30 | 8 sampled frames + analysis | AAC present; not listened |
+| 06 | VIDEO_06.mp4 | Toy-board Nostalgia | 57.90 s | 720x1280 / 24 | 8 sampled frames + analysis | AAC present; not listened |
+| 07 | VIDEO_07.mp4 | Explainer Mascot | 75.10 s | 720x1280 / 30 | 8 sampled frames + analysis | AAC present; not listened |
+| 08 | VIDEO_08.mp4 | Vaidya's Clinic | 90.80 s | 720x1280 / 30 | 8 sampled frames + analysis | AAC present; not listened |
+| 09 | VIDEO_09.mp4 | ScanSePrint Shopkeeper Explainer | 53.31 s | 720x1280 / 30 | 16 sampled frames; visually reviewed | AAC 48 kHz stereo; not listened |
+| 10 | VIDEO_10.mp4 | Surya Rath Katha | 52.54 s | 720x1280 / 30 | 16 sampled frames; visually reviewed | AAC 48 kHz stereo; not listened |
+| 11 | VIDEO_11.mp4 | Jaipur Hotel SaaS Story | 93.31 s | 720x1280 / 30 | 16 sampled frames; visually reviewed | AAC 48 kHz stereo; not listened |
+| 12 | VIDEO_12.mp4 | Night Drive Family Mystery | 59.66 s | 720x1280 / 24 | 16 sampled frames; visually reviewed | AAC 48 kHz stereo; not listened |
 
-## Provenance
-The repo was empty except for its initial README when setup began. Labels 01–08 were carried forward from earlier analysis context; they are not source files or complete analysis. No claim is made that audio tracks were listened to.
+## Detailed analysis files
+- [Original source inventory and limitations](reference_analyses/00_SOURCE_INVENTORY.md)
+- [VIDEO_01 analysis](reference_analyses/VIDEO_01_ANALYSIS.md) through [VIDEO_12 analysis](reference_analyses/VIDEO_12_ANALYSIS.md)
+- [Style index](STYLE_INDEX.md)
+- [Individual style profiles](styles/)
 
-## Intake
-1. Keep MP4s in private storage; do not commit raw source videos unless user explicitly chooses and has rights.
-2. Verify filename, duration, dimensions, frame rate, audio streams, and integrity.
-3. Inspect frames throughout the timeline.
-4. Listen to each audio track; separately note speech, music, ambience, and SFX.
-5. Complete one analysis per reference using the template.
-6. Update style index and bibles only with evidence-backed rules.
+## Evidence rules
+- [OBSERVED]: visible in reviewed frames or measured from metadata.
+- [INFERRED]: plausible interpretation, not fully established.
+- [NEED EVIDENCE]: cannot be known from current material.
+
+## Important audio limitation
+All 12 MP4s contain audio streams, but the audio has not been listened to in this analysis pass. Therefore voice type, narration performance, music, ambience, SFX, mix, and exact spoken wording remain **NOT ANALYZED** unless separately marked. Do not use visual captions as a substitute for a verified transcript.
+
+## Coverage limitation
+The first eight source videos were previously inspected using eight contact-sheet samples and 64 full-resolution sampled frames in total. The new four were reviewed using 16 evenly spaced frames per video plus FFprobe metadata. This is useful visual style analysis, but it is not exhaustive frame-by-frame animation analysis. Fine motion, lip-sync, and exact cut/transition timing need full playback review.
+
+## Private media handling
+Keep `VIDEO_01.mp4` … `VIDEO_12.mp4` in the local `references/` folder or private storage. The batch intake utility generates metadata/contact sheets; it does not listen to audio or automatically write complete style analyses.
