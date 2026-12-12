@@ -1,0 +1,23 @@
+{
+  "default_backend": "edge",
+  "language": "hi-IN",
+  "speakers": {
+    "narrator": {"voice": "hi-IN-SwaraNeural", "label": "Narrator"},
+    "character_male": {"voice": "hi-IN-MadhurNeural", "label": "Male character"},
+    "character_female": {"voice": "hi-IN-SwaraNeural", "label": "Female character"}
+  },
+  "emotions": {
+    "neutral": {"rate": "+0%", "pitch": "+0Hz"},
+    "warm": {"rate": "-5%", "pitch": "+1Hz"},
+    "sad": {"rate": "-12%", "pitch": "-2Hz"},
+    "suspense": {"rate": "-10%", "pitch": "-3Hz"},
+    "excited": {"rate": "+10%", "pitch": "+3Hz"},
+    "angry": {"rate": "+5%", "pitch": "+1Hz"},
+    "comedic": {"rate": "+8%", "pitch": "+2Hz"}
+  },
+  "notes": [
+    "These are starting prosody presets for Edge TTS, not true emotion-conditioned acting.",
+    "Human audition is mandatory. Tune presets per voice and script.",
+    "Use only voices and recordings you are authorized to use."
+  ]
+}
