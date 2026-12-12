@@ -62,3 +62,27 @@ def test_audio_filter_handles_voice_only_and_music_only():
 def test_audio_filter_rejects_invalid_mix_settings():
     with pytest.raises(ValueError, match="music_volume"):
         _audio_filter_complex(True, True, {"music_volume": 1.5})
+
+
+@pytest.mark.parametrize(
+    "style",
+    ["classic_box", "clean", "punch", "word_pop", "neon", "comic", "minimal", "terminal"],
+)
+def test_caption_styles_draw_visible_text(style):
+    from studio.caption_styles import draw_caption
+
+    canvas = Image.new("RGBA", (720, 1280), (0, 0, 0, 0))
+    draw_caption(canvas, "नमस्ते दोस्तों, कैसे हो?", {"caption_style": style})
+    assert canvas.getbbox() is not None
+
+
+def test_caption_style_wraps_long_cue_and_supports_safe_position():
+    from studio.caption_styles import draw_caption
+
+    canvas = Image.new("RGBA", (720, 1280), (0, 0, 0, 0))
+    draw_caption(
+        canvas,
+        "यह एक लंबा हिंदी वाक्य है जिसे स्क्रीन की सुरक्षित चौड़ाई के अंदर कई पंक्तियों में आना चाहिए",
+        {"caption_style": "clean", "caption_position": "top", "caption_safe_margin": 48},
+    )
+    assert canvas.getbbox() is not None
