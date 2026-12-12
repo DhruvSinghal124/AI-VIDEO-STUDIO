@@ -97,7 +97,7 @@ aivs auto "A mystery in an Indian hostel" --out outputs/hostel.mp4 --visual-styl
 The workflow creates reusable procedural 2D puppet parts (body, arms and mouth),
 simple arm/idle/talking-mouth animation, an executable visual preset, dialogue,
 storyboard, MP4, captions, thumbnail concept, upload metadata, SHA-256 manifest and
-a ZIP project bundle. The puppet assets are generated with Pillow on CPU; this is a
+a ZIP project bundle. Story beats also receive original procedural whoosh, impact and ending-chime sound effects, mixed under narration and ducked background music. The puppet assets are generated with Pillow on CPU; this is a
 lightweight 2D fallback, not diffusion-generated artwork, full IK or phoneme-accurate
 lip-sync. See [executable visual styles](docs/EXECUTABLE_STYLES.md) and
 [topic-to-upload workflow](docs/TOPIC_TO_UPLOAD.md).
