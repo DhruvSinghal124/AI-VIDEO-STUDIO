@@ -108,7 +108,7 @@ def render_dialogue(
         parts = asyncio.run(generate(work))
         concat = work / "concat.txt"
         concat.write_text(
-            "".join(f"file '{part.as_posix()}'\\n" for part in parts),
+            "".join(f"file '{part.as_posix()}'\n" for part in parts),
             encoding="utf-8",
         )
         command = [
@@ -149,7 +149,7 @@ def create_audition_scripts(
             }
             path = output / f"audition_{speaker_name}_{emotion}.json"
             path.write_text(
-                json.dumps(candidate, ensure_ascii=False, indent=2) + "\\n",
+                json.dumps(candidate, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
             paths.append(path)
