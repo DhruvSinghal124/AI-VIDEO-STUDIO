@@ -55,6 +55,16 @@ def main() -> None:
     voice.add_argument("--rate", default="+0%")
     voice.add_argument("--pitch", default="+0Hz")
 
+    voice_script = sub.add_parser("voice-script", help="Render multi-speaker Hindi dialogue from JSON")
+    voice_script.add_argument("script")
+    voice_script.add_argument("--out", required=True)
+    voice_script.add_argument("--profiles", default="config/voice_profiles.json")
+
+    audition = sub.add_parser("voice-audition", help="Create per-emotion audition scripts")
+    audition.add_argument("script")
+    audition.add_argument("--out", required=True)
+    audition.add_argument("--profiles", default="config/voice_profiles.json")
+
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
     qc.add_argument("video")
     qc.add_argument("--width", type=int)
