@@ -16,7 +16,8 @@ def _write_json(data: object, path: str | None = None) -> None:
     output = json.dumps(data, ensure_ascii=False, indent=2)
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(output + "\n", encoding="utf-8")
+        Path(path).write_text(output + "
+", encoding="utf-8")
     print(output)
 
 
@@ -87,7 +88,8 @@ def main() -> None:
     produce.add_argument("--font", help="Optional font with Hindi glyph support")
     produce.add_argument("--model", default="small", choices=["tiny", "base", "small", "medium"])
     produce.add_argument("--language", default="hi")
-    produce.add_argument("--device", default="cpu", choices=["cpu", "cuda"])\n    produce.add_argument("--tts-engine", default="edge", choices=["edge", "pocket-hindi"])
+    produce.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
+    produce.add_argument("--tts-engine", default="edge", choices=["edge", "pocket-hindi"])
     produce.add_argument("--caption-style", choices=[
         "classic_box", "clean", "punch", "word_pop", "neon", "comic", "minimal", "terminal"
     ])
@@ -130,7 +132,8 @@ def main() -> None:
     auto.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     auto.add_argument("--music")
     auto.add_argument("--font")
-    auto.add_argument("--profiles", default="config/voice_profiles.json")\n    auto.add_argument("--tts-engine", default="edge", choices=["edge", "pocket-hindi"])
+    auto.add_argument("--profiles", default="config/voice_profiles.json")
+    auto.add_argument("--tts-engine", default="edge", choices=["edge", "pocket-hindi"])
 
     args = parser.parse_args()
     if args.command == "init":
@@ -189,7 +192,8 @@ def main() -> None:
         result = produce_video(
             assets["storyboard"], assets["dialogue"], output,
             profiles_path=args.profiles, music_path=args.music, font_path=args.font,
-            model_size=args.whisper_model, language="hi", device=args.device,\n            tts_engine=args.tts_engine,
+            model_size=args.whisper_model, language="hi", device=args.device,
+            tts_engine=args.tts_engine,
         )
         delivery = package_delivery(project_dir, output, result)
         result.update({"project_dir": str(project_dir), "upload_pack": str(project_dir / "upload_pack.json"),
