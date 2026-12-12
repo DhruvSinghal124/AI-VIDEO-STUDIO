@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import Any
 
 from .alignment import transcribe_audio_to_srt
-from .lipsync_qa import evaluate_lipsync, write_lipsync_report
 from .captions import convert_srt_to_vtt
+from .lipsync_qa import evaluate_lipsync, write_lipsync_report
 from .qc import quality_report
 from .renderer import render_storyboard
 from .storyboard import load_storyboard
