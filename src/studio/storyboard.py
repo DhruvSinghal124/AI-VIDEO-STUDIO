@@ -57,6 +57,11 @@ def validate_storyboard(data: dict[str, Any]) -> None:
             value = _finite_number(settings[key], f"Render setting {key!r}")
             if not minimum <= value <= maximum:
                 raise StoryboardError(f"Render setting {key!r} must be between {minimum} and {maximum}.")
+    for key, minimum, maximum in (("music_volume", 0.0, 1.0), ("voice_target_lufs", -23.0, -12.0)):
+        if key in settings:
+            value = _finite_number(settings[key], f"Render setting {key!r}")
+            if not minimum <= value <= maximum:
+                raise StoryboardError(f"Render setting {key!r} must be between {minimum} and {maximum}.")
     if "caption_font_size" in settings and (
         isinstance(settings["caption_font_size"], bool)
         or not isinstance(settings["caption_font_size"], int)
