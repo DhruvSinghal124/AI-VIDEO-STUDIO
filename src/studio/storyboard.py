@@ -57,17 +57,23 @@ def validate_storyboard(data: dict[str, Any]) -> None:
             value = _finite_number(settings[key], f"Render setting {key!r}")
             if not minimum <= value <= maximum:
                 raise StoryboardError(f"Render setting {key!r} must be between {minimum} and {maximum}.")
-    for key, minimum, maximum in (("music_volume", 0.0, 1.0), ("voice_target_lufs", -23.0, -12.0)):
-        if key in settings:
-            value = _finite_number(settings[key], f"Render setting {key!r}")
-            if not minimum <= value <= maximum:
-                raise StoryboardError(f"Render setting {key!r} must be between {minimum} and {maximum}.")
     if "caption_font_size" in settings and (
         isinstance(settings["caption_font_size"], bool)
         or not isinstance(settings["caption_font_size"], int)
         or settings["caption_font_size"] < 12
     ):
         raise StoryboardError("caption_font_size must be an integer of at least 12.")
+
+    caption_styles = {"classic_box", "clean", "punch", "word_pop", "neon", "comic", "minimal", "terminal"}
+    if settings.get("caption_style", "classic_box") not in caption_styles:
+        raise StoryboardError(f"caption_style must be one of {sorted(caption_styles)}.")
+    if settings.get("caption_position", "bottom") not in {"top", "center", "bottom"}:
+        raise StoryboardError("caption_position must be top, center, or bottom.")
+    for key in ("caption_safe_margin", "caption_max_lines"):
+        if key in settings and (
+            isinstance(settings[key], bool) or not isinstance(settings[key], int) or settings[key] < 1
+        ):
+            raise StoryboardError(f"{key} must be a positive integer.")
 
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
