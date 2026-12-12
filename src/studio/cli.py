@@ -92,6 +92,19 @@ def main() -> None:
         "classic_box", "clean", "punch", "word_pop", "neon", "comic", "minimal", "terminal"
     ])
 
+    blender_check = sub.add_parser("blender-check", help="Check optional Blender 4.4+ installation")
+    blender_check.add_argument("--executable", help="Explicit Blender binary path")
+
+    blender_render = sub.add_parser("blender-render", help="Render an existing .blend scene to MP4")
+    blender_render.add_argument("blend_file")
+    blender_render.add_argument("--out", required=True)
+    blender_render.add_argument("--executable")
+    blender_render.add_argument("--width", type=int, default=720)
+    blender_render.add_argument("--height", type=int, default=1280)
+    blender_render.add_argument("--fps", type=int, default=24)
+    blender_render.add_argument("--engine", choices=["BLENDER_EEVEE_NEXT", "CYCLES"], default="BLENDER_EEVEE_NEXT")
+    blender_render.add_argument("--timeout", type=int, default=900)
+
     caption_styles = sub.add_parser("caption-styles", help="List available caption visual themes")
 
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
@@ -145,6 +158,16 @@ def main() -> None:
             profiles_path=args.profiles, music_path=args.music, font_path=args.font,
             model_size=args.model, language=args.language, device=args.device,
             caption_style=args.caption_style,
+        ))
+    elif args.command == "blender-check":
+        from .blender import blender_info
+        _write_json(blender_info(args.executable))
+    elif args.command == "blender-render":
+        from .blender import render_blend_file
+        _write_json(render_blend_file(
+            args.blend_file, args.out, executable=args.executable,
+            width=args.width, height=args.height, fps=args.fps,
+            engine=args.engine, timeout_seconds=args.timeout,
         ))
     elif args.command == "caption-styles":
         from .caption_styles import CAPTION_STYLES
