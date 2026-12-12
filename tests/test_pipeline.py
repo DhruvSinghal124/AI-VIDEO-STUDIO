@@ -15,6 +15,12 @@ def test_produce_video_runs_voice_alignment_render_and_qc(tmp_path: Path, monkey
     dialogue = tmp_path / "dialogue.json"
     dialogue.write_text('{"segments":[{"text":"नमस्ते"}]}', encoding="utf-8")
     calls = []
+    sfx_events = []
+
+    def fake_sfx(events, output, duration):
+        sfx_events.append((events, duration))
+        Path(output).write_bytes(b"sfx")
+        return Path(output)
 
     def fake_voice(script, output, profiles):
         Path(output).write_bytes(b"voice")
@@ -39,6 +45,7 @@ def test_produce_video_runs_voice_alignment_render_and_qc(tmp_path: Path, monkey
         return {"technical_pass": True, "checks": {"file_exists": True}}
 
     monkeypatch.setattr(pipeline, "render_dialogue", fake_voice)
+    monkeypatch.setattr("studio.sfx.render_sfx_bed", fake_sfx)
     monkeypatch.setattr(pipeline, "transcribe_audio_to_srt", fake_alignment)
     monkeypatch.setattr(pipeline, "render_storyboard", fake_render)
     monkeypatch.setattr(pipeline, "quality_report", fake_qc)
