@@ -148,7 +148,7 @@ def render_dialogue(
         if result.returncode:
             raise RuntimeError(result.stderr.strip() or "FFmpeg dialogue concatenation failed")
         output.with_suffix(".timings.json").write_text(
-            json.dumps({"segments": timings}, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+            json.dumps({"segments": timings}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
     return output
 
