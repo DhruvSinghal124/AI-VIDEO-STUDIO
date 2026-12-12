@@ -215,8 +215,13 @@ def main() -> None:
             args.topic, model=args.llm_model, language=args.language,
             audience=args.audience, tone=args.style, duration=args.duration,
         )
+        from .story_qa import evaluate_story_plan, write_story_report
+        story_qa = evaluate_story_plan(
+            plan, model=args.story_critic_model, use_llm=not args.no_story_critic,
+        )
         assets = build_assets(plan, project_dir, style=args.visual_style,
                               comfyui_url=args.comfyui_url, comfyui_checkpoint=args.comfyui_checkpoint)
+        write_story_report(story_qa, project_dir / "story_qa.json")
         result = produce_video(
             assets["storyboard"], assets["dialogue"], output,
             profiles_path=args.profiles, music_path=args.music, font_path=args.font,
