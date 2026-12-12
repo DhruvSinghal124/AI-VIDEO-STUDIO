@@ -196,7 +196,12 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
             {"type": "image", "id": f"{speaker}_body", "path": character["body"],
              "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",
              "keyframes": [{"t": 0, "y": 570}, {"t": 0.5, "y": 560, "ease": "ease_in_out"}, {"t": 1, "y": 570}]},
-            {"type": "image", "id": f"{speaker}_blink", "path": character["blink"],\n             "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",\n             "keyframes": [{"t": 0, "opacity": 0}, {"t": 0.16, "opacity": 255},\n                           {"t": 0.19, "opacity": 0}, {"t": 0.73, "opacity": 255},\n                           {"t": 0.76, "opacity": 0}, {"t": 1, "opacity": 0}]},\n            {"type": "image", "id": f"{speaker}_mouth", "path": character["visemes"]["X"],
+            {"type": "image", "id": f"{speaker}_blink", "path": character["blink"],
+             "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",
+             "keyframes": [{"t": 0, "opacity": 0}, {"t": 0.16, "opacity": 255},
+                           {"t": 0.19, "opacity": 0}, {"t": 0.73, "opacity": 255},
+                           {"t": 0.76, "opacity": 0}, {"t": 1, "opacity": 0}]},
+            {"type": "image", "id": f"{speaker}_mouth", "path": character["visemes"]["X"],
              "viseme_paths": character["visemes"], "x": 230, "y": 570, "w": 260, "h": 555,
              "fit": "contain", "keyframes": [{"t": 0, "path": character["visemes"]["X"]}]},
         ])
@@ -223,13 +228,16 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
     storyboard = {"title": plan["title"], "settings": {
         "width": width, "height": height, "fps": fps, "crf": 20,
         "caption_style": visual_style["caption_style"], "caption_position": "bottom",
-        "sfx_events": sfx_events, "sfx_volume": 0.45,\n        "platform_safe_zone": True,
+        "sfx_events": sfx_events, "sfx_volume": 0.45,
+        "platform_safe_zone": True,
     }, "scenes": rendered_scenes}
     validate_storyboard(storyboard)
     dialogue = {"title": plan["title"], "language": "hi-IN", "segments": plan["segments"]}
     storyboard_path, dialogue_path = source / "storyboard.json", source / "dialogue.json"
-    storyboard_path.write_text(json.dumps(storyboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    dialogue_path.write_text(json.dumps(dialogue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    storyboard_path.write_text(json.dumps(storyboard, ensure_ascii=False, indent=2) + "
+", encoding="utf-8")
+    dialogue_path.write_text(json.dumps(dialogue, ensure_ascii=False, indent=2) + "
+", encoding="utf-8")
     hashtags = [tag if str(tag).startswith("#") else f"#{tag}" for tag in plan["hashtags"]]
     metadata = {
         "visual_style": style, "visual_style_label": visual_style["label"],
@@ -241,11 +249,13 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
         "disclaimer": "These are creative suggestions, not a guarantee of reach, views or virality. Review claims and platform policies before posting.",
     }
     metadata_path = root / "upload_pack.json"
-    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "
+", encoding="utf-8")
     thumb_path = root / "thumbnail_concept.jpg"
     _thumbnail(thumb_path, str(plan["thumbnail_text"]), visual_style["accent"])
     plan_path = root / "topic_plan.json"
-    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "
+", encoding="utf-8")
     return {"storyboard": str(storyboard_path), "dialogue": str(dialogue_path),
             "upload_pack": str(metadata_path), "thumbnail": str(thumb_path), "plan": str(plan_path)}
 
@@ -261,7 +271,8 @@ def package_delivery(project_dir: str | Path, video_path: str | Path, result: di
         "captions.srt": Path(result.get("captions", "")),
         "captions.vtt": Path(result.get("captions_vtt", "")),
         "voice.mp3": Path(result.get("voice", "")),
-        "sound_effects.wav": Path(result.get("sound_effects") or ""),\n        "lip_sync.json": Path((result.get("lip_sync") or {}).get("file") or ""),
+        "sound_effects.wav": Path(result.get("sound_effects") or ""),
+        "lip_sync.json": Path((result.get("lip_sync") or {}).get("file") or ""),
         "technical_qc.json": Path(result.get("qc_report", "")),
         "upload_pack.json": root / "upload_pack.json",
         "thumbnail_concept.jpg": root / "thumbnail_concept.jpg",
@@ -289,7 +300,8 @@ def package_delivery(project_dir: str | Path, video_path: str | Path, result: di
         ],
     }
     manifest_path = delivery / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "
+", encoding="utf-8")
     bundle_path = root / "project_bundle.zip"
     with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(root.rglob("*")):
