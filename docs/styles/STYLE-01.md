@@ -1,13 +1,22 @@
 # STYLE-01 — Lamp-lit Diary
 
-**Working label:** Painterly romance  
-**Status:** Provisional label only. Original source and prior full analysis are not stored in this repository.
+**Source analysis:** [VIDEO_01_ANALYSIS](../reference_analyses/VIDEO_01_ANALYSIS.md)  
+**Visual evidence:** Eight sampled frames from a 53.2 s, 720x1280, 30 fps video. Audio stream present; not heard.
 
-## Evidence boundary
-This name was carried forward from the user's earlier reference-analysis work. Do not infer a specific palette, lens, character design, voice, music, or editing technique from the name alone.
+## Visual grammar
+Painterly 2D illustration with soft grain; warm amber practical lamp against indigo-purple night; arched window, bookshelves, wood desk, candle, diary, red ribbon, pen, dust motes. Two small profile characters remain visually restrained.
 
-## Reinspection required
-Inspect VIDEO_01.mp4 end-to-end. Record timestamped visual observations and listen to the complete audio. Complete the reference analysis template before treating this as a production-ready style profile.
+## Story grammar
+Soft romance/realisation: curiosity → quiet clues → "aha" reveal. Open with a twist or emotional promise. Let diary pages and notes carry plot information.
 
-## Safe use
-Borrow only high-level visual principles that are actually observed. Create new characters, story, dialogue, compositions, and assets.
+## Motion and camera
+Mostly static wide profile shot; top-down diary inserts; slight lamp sway; memory bubbles; page flips and glowing paper scraps; final push toward book. Characters remain nearly still.
+
+## Typography
+White bold rounded captions, 1–2 lines, yellow keyword highlight; larger hook near top; dark lower band.
+
+## Best fit / production notes
+Love, friendship, memory, regret, diary/letter stories. Use one warm light source, one room, two small characters and meaningful prop close-ups. Avoid fast action and detailed facial performance.
+
+## Audio status
+NOT ANALYZED; do not infer narration voice, music, or SFX.
