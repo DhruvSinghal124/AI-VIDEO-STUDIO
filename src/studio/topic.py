@@ -1,0 +1,175 @@
+"""Topic-to-production planning with a local Ollama model and upload metadata packaging.
+
+The planner creates original scripts and motion-graphics storyboards. It does not
+claim that hooks are viral or that text-only graphics are equivalent to generated footage.
+"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
+
+from .storyboard import validate_storyboard
+
+EMOTIONS = {"neutral", "warm", "sad", "suspense", "excited", "angry", "comedic"}
+SPEAKERS = {"narrator", "character_male", "character_female"}
+PALETTES = [
+    ("#101827", "#F4B942"), ("#17233B", "#E07A5F"),
+    ("#102A2A", "#62C6B8"), ("#241B35", "#C6A0F6"),
+]
+
+
+def _prompt(topic: str, language: str, audience: str, tone: str, duration: int) -> str:
+    return f"""You are a Hindi-first short-form story producer. Create an ORIGINAL {duration}-second
+vertical short about: {topic!r}. Language: {language}. Audience: {audience}. Tone: {tone}.
+Return ONLY valid JSON with keys:
+title (short), hook (one spoken opening line that earns attention honestly),
+segments (6-12 objects: speaker narrator|character_male|character_female,
+emotion neutral|warm|sad|suspense|excited|angry|comedic, text in {language},
+pause_after_ms integer 0-900), scenes (6-10 objects: text short enough for a
+vertical screen, background hex color), description (2-3 sentences), hashtags
+(array of 5-8 strings), thumbnail_text (2-5 words), pinned_comment (one question),
+and beats (array of 3-5 story beats). Start with a concrete curiosity gap, deliver
+payoff, avoid fake claims, fabricated facts, engagement bait and copied catchphrases.
+Keep spoken dialogue natural and concise. Every segment must be original.
+Do not include markdown fences or any text outside JSON."""
+
+
+def _extract_json(raw: str) -> dict[str, Any]:
+    text = raw.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^\`\`\`(?:json)?\s*|\s*\`\`\`$", "", text, flags=re.I)
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("Local model did not return a JSON object.")
+    value = json.loads(text[start:end + 1])
+    if not isinstance(value, dict):
+        raise ValueError("Topic plan must be a JSON object.")
+    return value
+
+
+def generate_plan(topic: str, *, model: str = "llama3.2:3b", language: str = "Hindi/Hinglish",
+                  audience: str = "18-30", tone: str = "curiosity and suspense",
+                  duration: int = 45) -> dict[str, Any]:
+    """Generate a structured short plan using a locally installed Ollama model."""
+    if not topic.strip():
+        raise ValueError("Topic cannot be empty.")
+    if duration not in {30, 45, 60}:
+        raise ValueError("Duration must be 30, 45 or 60 seconds.")
+    executable = shutil.which("ollama")
+    if not executable:
+        raise RuntimeError("Ollama is not installed or not on PATH. Install Ollama and pull a model first.")
+    check = subprocess.run([executable, "list"], capture_output=True, text=True, check=False)
+    if check.returncode:
+        raise RuntimeError(check.stderr.strip() or "Could not query Ollama models.")
+    if model not in check.stdout:
+        raise RuntimeError(f"Ollama model {model!r} is not installed. Run: ollama pull {model}")
+    result = subprocess.run(
+        [executable, "run", model, _prompt(topic, language, audience, tone, duration)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        timeout=600, check=False,
+    )
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or "Ollama generation failed.")
+    plan = _extract_json(result.stdout)
+    _validate_plan(plan)
+    plan["topic"] = topic
+    plan["language"] = language
+    plan["duration_target_seconds"] = duration
+    plan["model"] = model
+    return plan
+
+
+def _validate_plan(plan: dict[str, Any]) -> None:
+    required = ("title", "hook", "segments", "scenes", "description", "hashtags", "thumbnail_text")
+    missing = [key for key in required if key not in plan]
+    if missing:
+        raise ValueError(f"Topic plan is missing: {', '.join(missing)}")
+    if not isinstance(plan["segments"], list) or not plan["segments"]:
+        raise ValueError("Topic plan must contain dialogue segments.")
+    if not isinstance(plan["scenes"], list) or len(plan["scenes"]) < 3:
+        raise ValueError("Topic plan must contain at least three scenes.")
+    for i, segment in enumerate(plan["segments"], 1):
+        if not isinstance(segment, dict) or not str(segment.get("text", "")).strip():
+            raise ValueError(f"Dialogue segment {i} has no text.")
+        if segment.get("speaker", "narrator") not in SPEAKERS:
+            raise ValueError(f"Dialogue segment {i} has an unsupported speaker.")
+        if segment.get("emotion", "neutral") not in EMOTIONS:
+            raise ValueError(f"Dialogue segment {i} has an unsupported emotion.")
+    for i, scene in enumerate(plan["scenes"], 1):
+        if not isinstance(scene, dict) or not str(scene.get("text", "")).strip():
+            raise ValueError(f"Scene {i} has no on-screen text.")
+
+
+def _thumbnail(path: Path, text: str, accent: str) -> None:
+    image = Image.new("RGB", (1280, 720), "#101827")
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((70, 70, 1210, 650), radius=38, outline=accent, width=8)
+    font_path = next((p for p in (
+        "C:/Windows/Fonts/arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    ) if Path(p).is_file()), None)
+    font = ImageFont.truetype(font_path, 82) if font_path else ImageFont.load_default()
+    words = text[:48]
+    draw.multiline_text((140, 270), words, fill="#FFFFFF", font=font, spacing=18, stroke_width=2, stroke_fill="#101827")
+    image.save(path, quality=92)
+
+
+def build_assets(plan: dict[str, Any], project_dir: str | Path) -> dict[str, str]:
+    """Write validated dialogue, storyboard, metadata pack and a simple thumbnail concept."""
+    _validate_plan(plan)
+    root = Path(project_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    source = root / "source"
+    source.mkdir(parents=True, exist_ok=True)
+    duration = int(plan.get("duration_target_seconds", 45))
+    scenes = plan["scenes"]
+    scene_duration = duration / len(scenes)
+    width, height, fps = 720, 1280, 24
+    rendered_scenes = []
+    for index, scene in enumerate(scenes):
+        start, end = index * scene_duration, (index + 1) * scene_duration
+        background, accent = PALETTES[index % len(PALETTES)]
+        text = str(scene["text"]).strip()[:90]
+        rendered_scenes.append({
+            "start": round(start, 3), "end": round(end, 3), "background": scene.get("background", background),
+            "objects": [
+                {"type": "rect", "x": 54, "y": 300, "w": 612, "h": 5, "fill": accent,
+                 "keyframes": [{"t": 0, "w": 0}, {"t": 1, "w": 612, "ease": "ease_out"}]},
+                {"type": "text", "x": 360, "y": 610, "text": text, "font_size": 44,
+                 "fill": "#FFFFFF", "anchor": "mm",
+                 "keyframes": [{"t": 0, "y": 700, "opacity": 0}, {"t": 0.35, "y": 610, "opacity": 255, "ease": "ease_out"}]},
+                {"type": "text", "x": 360, "y": 1180, "text": str(plan["title"])[:48],
+                 "font_size": 22, "fill": accent, "anchor": "mm"},
+            ],
+        })
+    storyboard = {"title": plan["title"], "settings": {
+        "width": width, "height": height, "fps": fps, "crf": 20,
+        "caption_style": "punch", "caption_position": "bottom",
+    }, "scenes": rendered_scenes}
+    validate_storyboard(storyboard)
+    dialogue = {"title": plan["title"], "language": "hi-IN", "segments": plan["segments"]}
+    storyboard_path, dialogue_path = source / "storyboard.json", source / "dialogue.json"
+    storyboard_path.write_text(json.dumps(storyboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    dialogue_path.write_text(json.dumps(dialogue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    hashtags = [tag if str(tag).startswith("#") else f"#{tag}" for tag in plan["hashtags"]]
+    metadata = {
+        "title_options": [str(plan["title"]), str(plan["hook"])[:90]],
+        "description": plan["description"], "hashtags": hashtags,
+        "pinned_comment": plan.get("pinned_comment", ""),
+        "hook": plan["hook"], "story_beats": plan.get("beats", []),
+        "thumbnail_text": plan["thumbnail_text"],
+        "disclaimer": "These are creative suggestions, not a guarantee of reach, views or virality. Review claims and platform policies before posting.",
+    }
+    metadata_path = root / "upload_pack.json"
+    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    thumb_path = root / "thumbnail_concept.jpg"
+    _thumbnail(thumb_path, str(plan["thumbnail_text"]), PALETTES[0][1])
+    plan_path = root / "topic_plan.json"
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"storyboard": str(storyboard_path), "dialogue": str(dialogue_path),
+            "upload_pack": str(metadata_path), "thumbnail": str(thumb_path), "plan": str(plan_path)}
