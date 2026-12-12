@@ -72,6 +72,17 @@ aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 
 `voice-audition` creates audition JSON files by default; add `--render` to synthesize one MP3 for each configured speaker/emotion combination. This requires the optional Edge TTS dependency and network access. Voice IDs must be checked by an actual audition; rate/pitch presets are not true emotion acting. The editable pronunciation dictionary is documented in [Hindi/Hinglish pronunciation lexicon](docs/PRONUNCIATION_LEXICON.md). Always listen to the resulting voice; a generated file is not automatically natural or upload-ready.
 
+### Local web studio
+
+For a browser-based interface, install the optional UI extra and start the local-only app:
+
+```powershell
+pip install -e ".[ui,voice,audio]"
+aivs studio
+```
+
+Open the local address printed by Gradio. The server binds to 127.0.0.1 and does not create a public share link.
+
 ### One-topic production workflow
 
 Install the local planner and optional voice/audio dependencies:
