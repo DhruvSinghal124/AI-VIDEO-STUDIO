@@ -36,7 +36,8 @@ This is the implementation contract for turning the current deterministic render
 - Acceptance: sample character can walk, turn, gesture, blink and speak without limb separation or joint drift across a 30-second portrait render.
 
 ### Blender backend (optional)
-- Detect Blender executable/version; run headless in a subprocess with timeouts and clear logs.
+- **Adapter available:** detect Blender 4.4+, render an existing `.blend` file headlessly, configure portrait dimensions/FPS, select Eevee Next or CPU Cycles, enforce a timeout and save a log.
+- Remaining backend work: scene templates, asset import/retargeting, camera/light setup, project-to-Blender scene generation and verified low-memory presets.
 - Use the supplied Blender story-shorts kit as a reference implementation, not an unreviewed wholesale copy. Preserve upstream notices and CC0 attribution for any imported Quaternius assets.
 - Scene templates, camera, lights, asset linking, animation clips and render settings must be isolated from the Pillow backend.
 - Acceptance: render one low-poly/rigged 10-second portrait scene on CPU and test a low-memory render profile before enabling GPU use.
