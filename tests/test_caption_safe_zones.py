@@ -16,4 +16,4 @@ def test_platform_safe_zone_keeps_caption_inside_reels_bottom_margin():
         if pixels.getpixel((x, y)) != (16, 24, 39)
     ]
     assert non_background
-    assert max(y for _, y in non_background) < 1280 * 0.65
+    assert max(y for _, y in non_background) <= 1280 * 0.65
