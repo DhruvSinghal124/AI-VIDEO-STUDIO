@@ -138,6 +138,11 @@ def transcribe_audio_to_srt(
         )
     cues = group_word_timestamps(words, max_words=max_words, max_chars=max_chars)
     srt_path = write_srt(cues, output_path)
+    word_timings = [
+        {"word": str(word.word).strip(), "start": float(word.start), "end": float(word.end)}
+        for word in words
+        if str(getattr(word, "word", "")).strip()
+    ]
     metadata = {
         "source_audio": str(source.resolve()),
         "output_srt": str(srt_path.resolve()),
@@ -148,6 +153,8 @@ def transcribe_audio_to_srt(
         "language_probability": getattr(info, "language_probability", None),
         "segment_count": len(segment_list),
         "word_count": len(words),
+        "word_timings": word_timings,
+        "transcript": " ".join(item["word"] for item in word_timings),
         "caption_count": len(cues),
         "timing_method": "faster-whisper decoder word timestamps; not forced alignment",
         "human_review_required": True,

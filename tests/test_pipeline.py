@@ -59,6 +59,8 @@ def test_produce_video_runs_voice_alignment_render_and_qc(tmp_path: Path, monkey
     assert calls == ["voice", "alignment", ("render", "word_pop"), "qc"]
     assert alignment_options[0]["max_words"] == 1
     assert result["technical_pass"] is True
+    assert result["lip_sync_qa"]["status"] == "UNAVAILABLE"
+    assert Path(result["lip_sync"]["qa_report"]).is_file()
     assert Path(result["video"]).is_file()
     assert Path(result["voice"]).is_file()
     assert Path(result["sound_effects"]).is_file()
@@ -66,6 +68,7 @@ def test_produce_video_runs_voice_alignment_render_and_qc(tmp_path: Path, monkey
     assert Path(result["captions"]).is_file()
     assert Path(result["captions_vtt"]).is_file()
     assert Path(result["qc_report"]).is_file()
+    assert Path(result["lip_sync"]["qa_report"]).is_file()
 
 
 def test_produce_video_rejects_non_mp4_output(tmp_path: Path):
