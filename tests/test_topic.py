@@ -30,7 +30,7 @@ def test_validate_rejects_unknown_emotion():
 
 
 def test_build_assets_writes_valid_storyboard_and_upload_pack(tmp_path):
-    paths = build_assets(sample_plan(), tmp_path / "demo")
+    build_assets(sample_plan(), tmp_path / "demo")
     assert all((tmp_path / "demo" / name).is_file() for name in (
         "topic_plan.json", "upload_pack.json", "thumbnail_concept.jpg",
         "source/storyboard.json", "source/dialogue.json",
