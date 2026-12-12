@@ -84,7 +84,7 @@ Raw MP4s are intentionally not committed to GitHub. Keep them in private local s
 - `src/studio/` — Python toolkit.
 - `scripts/` — reference intake and optional transcription.
 - `config/`, `schemas/`, `examples/` — settings, schema and examples.
-- `docs/reference_analyses/`, `docs/styles/`, `docs/bibles/` — 12 references and production bibles.
+- `docs/reference_analyses/`, `docs/styles/`, `docs/bibles/` — 12 reference analyses, 18 style profiles and production bibles.\n- `docs/TOOLKIT_REVIEW_2026-12.md` — review of the user-supplied video-editor, Blender, faceless, stream-clips, Roblox and style-skill archives.\n- `docs/PIPELINE_ARCHITECTURE_DECISIONS.md` — reusable pipeline/backend decisions from those archives.
 - `docs/` — setup, architecture, workflow, audio, privacy, QC and templates.
 - `prompts/` — reusable prompts.
 - `tests/` and `.github/workflows/` — tests and CI.
