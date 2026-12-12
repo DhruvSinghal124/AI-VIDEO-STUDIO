@@ -123,26 +123,54 @@ def _validate_plan(plan: dict[str, Any]) -> None:
         raise ValueError("Topic plan thumbnail_text must be a non-empty string.")
 
 
-def _thumbnail(path: Path, text: str, accent: str) -> None:
-    image = Image.new("RGB", (1280, 720), "#101827")
+def _thumbnail(path: Path, text: str, accent: str, character_path: str | None = None) -> None:
+    """Compose a high-contrast 16:9 thumbnail with a reusable character cut-out."""
+    width, height = 1280, 720
+    image = Image.new("RGB", (width, height))
+    pixels = image.load()
+    top = (13, 22, 39)
+    bottom = (34, 25, 55)
+    for y in range(height):
+        blend = y / max(1, height - 1)
+        color = tuple(round(top[i] * (1 - blend) + bottom[i] * blend) for i in range(3))
+        for x in range(width):
+            pixels[x, y] = color
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((70, 70, 1210, 650), radius=38, outline=accent, width=8)
-    font_path = next((p for p in (
-        "C:/Windows/Fonts/Nirmala.ttf", "C:/Windows/Fonts/mangal.ttf", "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    ) if Path(p).is_file()), None)
+    draw.ellipse((770, -250, 1450, 650), fill="#202D4A", outline=accent, width=12)
+    draw.rounded_rectangle((58, 58, 1222, 662), radius=38, outline=accent, width=7)
+    draw.rounded_rectangle((105, 105, 430, 158), radius=18, fill=accent)
+    tag_font = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", 24) if Path("C:/Windows/Fonts/arial.ttf").is_file() else ImageFont.load_default()
+    draw.text((125, 118), "AIVS  /  ORIGINAL SHORT", fill="#101827", font=tag_font)
+    font_path = next((candidate for candidate in (
+        "C:/Windows/Fonts/Nirmala.ttf", "C:/Windows/Fonts/mangal.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ) if Path(candidate).is_file()), None)
     font = ImageFont.truetype(font_path, 82) if font_path else ImageFont.load_default()
-    words = text[:48]
+    words = text.strip()[:48].split()
+    lines, current = [], ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if len(candidate) > 15 and current:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
     try:
-        draw.multiline_text(
-            (140, 270), words, fill="#FFFFFF", font=font, spacing=18,
-            stroke_width=2, stroke_fill="#101827",
-        )
+        draw.multiline_text((112, 250), "\n".join(lines[:3]), fill="#FFFFFF", font=font,
+                            spacing=20, stroke_width=3, stroke_fill="#101827")
     except UnicodeEncodeError:
-        draw.multiline_text(
-            (140, 270), "YOUR NEXT SHORT", fill="#FFFFFF",
-            font=ImageFont.load_default(),
-        )
-    image.save(path, quality=92)
+        draw.multiline_text((112, 250), "A STORY YOU DID NOT EXPECT", fill="#FFFFFF",
+                            font=ImageFont.load_default(), spacing=16)
+    if character_path and Path(character_path).is_file():
+        character = Image.open(character_path).convert("RGBA")
+        character.thumbnail((410, 570), Image.Resampling.LANCZOS)
+        image_rgba = image.convert("RGBA")
+        image_rgba.alpha_composite(character, (790, 105))
+        image = image_rgba.convert("RGB")
+    image.save(path, quality=94)
 
 
 def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = "suspense") -> dict[str, str]:
@@ -249,7 +277,7 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
     metadata_path = root / "upload_pack.json"
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     thumb_path = root / "thumbnail_concept.jpg"
-    _thumbnail(thumb_path, str(plan["thumbnail_text"]), visual_style["accent"])
+    _thumbnail(thumb_path, str(plan["thumbnail_text"]), visual_style["accent"],\n               characters[roles[0]]["body"])
     plan_path = root / "topic_plan.json"
     plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"storyboard": str(storyboard_path), "dialogue": str(dialogue_path),
