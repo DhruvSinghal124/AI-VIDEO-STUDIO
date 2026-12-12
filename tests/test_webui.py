@@ -32,3 +32,19 @@ def test_editor_overrides_reject_invalid_json_before_render(tmp_path):
 def test_render_requires_explicit_voice_approval():
     with pytest.raises(ValueError, match="approval"):
         render_approved_short({"output": "unused.mp4"}, False)
+
+
+def test_editor_overrides_validate_both_files_before_writing(tmp_path):
+    from pathlib import Path
+
+    storyboard_path = tmp_path / "storyboard.json"
+    dialogue_path = tmp_path / "dialogue.json"
+    storyboard_path.write_text('{"original":true}', encoding="utf-8")
+    dialogue_path.write_text('{"original":true}', encoding="utf-8")
+    example_storyboard = Path("examples/storyboard_demo.json").read_text(encoding="utf-8")
+    invalid_dialogue = '{"segments":[{"speaker":"alien","emotion":"neutral","text":"hi"}]}'
+    state = {"storyboard": str(storyboard_path), "dialogue": str(dialogue_path)}
+    with pytest.raises(ValueError, match="speaker"):
+        apply_editor_overrides(state, example_storyboard, invalid_dialogue)
+    assert storyboard_path.read_text(encoding="utf-8") == '{"original":true}'
+    assert dialogue_path.read_text(encoding="utf-8") == '{"original":true}'
