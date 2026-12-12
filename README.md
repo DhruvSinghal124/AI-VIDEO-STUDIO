@@ -255,3 +255,28 @@ The one-topic `aivs auto` workflow also writes `story_qa.json` automatically. It
 ### Studio preview and editing workflow
 
 The local Studio now shows stage progress, a silent animatic preview, story-quality review, voice auditions, and editable storyboard/dialogue JSON before final rendering. Edited JSON is validated before use. The final export remains gated behind explicit voice-audition approval and returns technical QC plus the Hindi lip-sync QA report. Start with `aivs studio` after installing the `ui` extra.
+
+### Optional direct platform publishing
+
+The `aivs publish` command supports YouTube Shorts and Instagram Reels. It is a separate, opt-in step: without `--confirm-upload`, it only prints a dry-run preview and makes no upload request. YouTube defaults to **unlisted** visibility.
+
+YouTube setup requires a Google Cloud OAuth Desktop client and YouTube Data API v3 enabled:
+
+```powershell
+pip install -e ".[publish-youtube]"
+# Save the downloaded OAuth client JSON locally at secrets/youtube_client_secrets.json
+aivs publish --platform youtube --video outputs/final.mp4 --metadata outputs/final_project/upload_pack.json
+aivs publish --platform youtube --video outputs/final.mp4 --metadata outputs/final_project/upload_pack.json --confirm-upload --privacy unlisted
+```
+
+The first confirmed upload opens Google's local OAuth consent flow and stores the refresh token in the ignored `secrets/` folder. Review the OAuth consent screen and channel before confirming.
+
+Instagram Reels requires an eligible Instagram professional account, relevant Meta app permissions/access token, and a publicly reachable HTTPS URL for the finished MP4. The file must already be hosted; this command does not upload it to a CDN:
+
+```powershell
+$env:META_ACCESS_TOKEN = "YOUR_META_ACCESS_TOKEN"
+aivs publish --platform instagram --video outputs/final.mp4 --metadata outputs/final_project/upload_pack.json --public-video-url https://your-public-host/final.mp4 --ig-user-id YOUR_IG_USER_ID
+aivs publish --platform instagram --video outputs/final.mp4 --metadata outputs/final_project/upload_pack.json --public-video-url https://your-public-host/final.mp4 --ig-user-id YOUR_IG_USER_ID --confirm-upload
+```
+
+Meta tokens are read from the environment and are never written to the report. Keep OAuth files and tokens private. Inspect the MP4, title, caption, account and visibility first. API eligibility, permissions, review requirements and platform media rules still apply. No automatic posting happens during video generation.
