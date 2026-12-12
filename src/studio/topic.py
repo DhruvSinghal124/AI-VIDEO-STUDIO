@@ -234,7 +234,7 @@ def package_delivery(project_dir: str | Path, video_path: str | Path, result: di
         "final_video.mp4": Path(video_path),
         "captions.srt": Path(result.get("captions", "")),
         "captions.vtt": Path(result.get("captions_vtt", "")),
-        "voice.mp3": Path(result.get("voice", "")),
+        "voice.mp3": Path(result.get("voice", "")),\n        "sound_effects.wav": Path(result.get("sound_effects") or ""),
         "technical_qc.json": Path(result.get("qc_report", "")),
         "upload_pack.json": root / "upload_pack.json",
         "thumbnail_concept.jpg": root / "thumbnail_concept.jpg",
