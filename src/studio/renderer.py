@@ -99,6 +99,45 @@ def _draw_object(draw: ImageDraw.ImageDraw, obj: dict[str, Any], state: dict[str
         draw.text((x, y), text, fill=fill, font=font, anchor=anchor, stroke_width=int(state.get("stroke_width", 0)), stroke_fill=state.get("stroke_fill"))
 
 
+def _draw_image_layer(canvas: Image.Image, obj: dict[str, Any], state: dict[str, Any], cache: dict[str, Image.Image]) -> None:
+    source_path = str(state.get("path", ""))
+    if not source_path:
+        raise ValueError("Image objects require a 'path' property.")
+    if source_path not in cache:
+        path = Path(source_path)
+        if not path.is_file():
+            raise FileNotFoundError(f"Storyboard image asset not found: {path}")
+        cache[source_path] = Image.open(path).convert("RGBA")
+    source = cache[source_path]
+    x, y = int(state.get("x", 0)), int(state.get("y", 0))
+    width = max(1, int(state.get("w", source.width)))
+    height = max(1, int(state.get("h", source.height)))
+    fit = state.get("fit", "cover")
+    ratio = (max(width / source.width, height / source.height)
+             if fit == "cover" else min(width / source.width, height / source.height))
+    resized = source.resize((max(1, int(source.width * ratio)), max(1, int(source.height * ratio))), Image.Resampling.LANCZOS)
+    if fit == "cover":
+        left = (resized.width - width) // 2
+        top = (resized.height - height) // 2
+        resized = resized.crop((left, top, left + width, top + height))
+    elif fit == "stretch":
+        resized = source.resize((width, height), Image.Resampling.LANCZOS)
+    else:
+        layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        layer.alpha_composite(resized, ((width - resized.width) // 2, (height - resized.height) // 2))
+        resized = layer
+    opacity = max(0, min(255, int(state.get("opacity", 255))))
+    if opacity < 255:
+        alpha = resized.getchannel("A").point(lambda value: int(value * opacity / 255))
+        resized.putalpha(alpha)
+    rotation = float(state.get("rotation", 0))
+    if rotation:
+        resized = resized.rotate(rotation, resample=Image.Resampling.BICUBIC, expand=True)
+        x -= (resized.width - width) // 2
+        y -= (resized.height - height) // 2
+    canvas.alpha_composite(resized, (x, y))
+
+
 def render_storyboard(
     storyboard: dict[str, Any],
     output: str | Path,
@@ -119,6 +158,7 @@ def render_storyboard(
     with tempfile.TemporaryDirectory(prefix="aivs-frames-") as temp:
         frame_dir = Path(temp)
         total_frames = math.ceil(duration * fps)
+        image_cache: dict[str, Image.Image] = {}
         for frame_no in range(total_frames):
             timestamp = frame_no / fps
             scene = next(
@@ -132,7 +172,10 @@ def render_storyboard(
             scene_duration = float(scene["end"]) - float(scene["start"])
             for obj in scene.get("objects", []):
                 state = _state(obj, local, scene_duration)
-                _draw_object(draw, obj, state, font_path)
+                if obj["type"] == "image":
+                    _draw_image_layer(image, obj, state, image_cache)
+                else:
+                    _draw_object(draw, obj, state, font_path)
             active_caption = caption_at(captions, timestamp) if captions else None
             if active_caption:
                 cap_font = _font(int(settings.get("caption_font_size", 44)), font_path)
