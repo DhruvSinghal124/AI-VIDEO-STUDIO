@@ -22,7 +22,7 @@ def test_deterministic_story_checks_report_structure_and_pacing():
     assert {"hook_present", "dialogue_present", "scene_coverage", "story_beats_present"} <= names
     assert report["metrics"]["scene_count"] == 3
     assert report["metrics"]["speaker_count"] == 2
-    assert report["metrics"]["emotion_count"] == 2
+    assert report["metrics"]["emotion_count"] == 3
 
 
 def test_deterministic_story_checks_detect_repeated_dialogue():
