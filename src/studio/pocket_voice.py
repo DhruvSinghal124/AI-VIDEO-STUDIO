@@ -61,12 +61,15 @@ def render_pocket_dialogue(
         audio = model.generate_audio(voices[voice_uri], spoken_text)
         samples = audio.detach().cpu().numpy().astype(np.float32)
         speech_duration = len(samples) / model.sample_rate
-        timings.append({\n            "speaker": role, "start": round(cursor, 4),\n            "end": round(cursor + speech_duration, 4), "text": segment["text"],\n        })
+        timings.append({
+            "speaker": role, "start": round(cursor, 4),\n            "end": round(cursor + speech_duration, 4), "text": segment["text"],
+        })
         audio_parts.append(samples)
         cursor += speech_duration
         pause_ms = int(segment.get("pause_after_ms", 0))
         if pause_ms:
-            audio_parts.append(np.zeros(round(model.sample_rate * pause_ms / 1000), dtype=np.float32))\n            cursor += pause_ms / 1000
+            audio_parts.append(np.zeros(round(model.sample_rate * pause_ms / 1000), dtype=np.float32))
+            cursor += pause_ms / 1000
     if not audio_parts:
         raise ValueError("Dialogue script contains no speech segments.")
     joined = np.concatenate(audio_parts)
@@ -83,7 +86,10 @@ def render_pocket_dialogue(
         )
         if result.returncode:
             raise RuntimeError(result.stderr.strip() or "Pocket TTS audio conversion failed.")
-    output.with_suffix(".timings.json").write_text(\n        json.dumps({"segments": timings}, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"\n    )
+    output.with_suffix(".timings.json").write_text(
+        json.dumps({"segments": timings}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     return output
 
 
