@@ -34,7 +34,18 @@ python scripts/inspect_reference_set.py --input references --output work/referen
 
 The batch script creates metadata and contact sheets; it does not listen to audio or replace human visual analysis. All twelve written visual analyses are stored in [reference_analyses](docs/reference_analyses/), with a dedicated [style profile](docs/styles/) for each video. The eight original analyses used eight sampled frames per video; the four newer analyses used sixteen sampled frames per video.
 
-### Word-synced captions from approved narration\n\nAfter generating and approving a narration MP3, create short captions using decoder word timestamps:\n\n```powershell\npip install -e ".[audio]"\naivs align-audio outputs/narration.mp3 --out outputs/narration.srt --language hi --device cpu\n```\n\nThe command writes an SRT and a companion `.alignment.json` report. It uses faster-whisper word timestamp estimates, not forced alignment. Review Hindi transcription, punctuation and cue boundaries before rendering. CPU `int8` is the default; the first run downloads the selected model.\n\n### Optional local Hindi/Hinglish transcription
+### Word-synced captions from approved narration
+
+After generating and approving a narration MP3, create short captions using decoder word timestamps:
+
+```powershell
+pip install -e ".[audio]"
+aivs align-audio outputs/narration.mp3 --out outputs/narration.srt --language hi --device cpu
+```
+
+The command writes an SRT and a companion `.alignment.json` report. It uses faster-whisper word timestamp estimates, not forced alignment. Review Hindi transcription, punctuation and cue boundaries before rendering. CPU `int8` is the default; the first run downloads the selected model.
+
+### Optional local Hindi/Hinglish transcription
 ```powershell
 pip install -e ".[audio]"
 python scripts/transcribe_references.py --input references --output work/transcripts --model small --language hi
@@ -66,7 +77,8 @@ aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 - Batch intake reporting for 12 references.
 - JSON storyboard validation (scene timing, overlap, gaps, object types, keyframe ranges).
 - Pillow/FFmpeg 2D renderer for text, shapes and local image layers with fit, opacity and rotation.
-- Numeric keyframes with linear/ease-in/ease-out/ease-in-out easing.\n- Pivot-based rotation for transparent image layers, enabling manually keyed 2D cut-out puppet limbs.
+- Numeric keyframes with linear/ease-in/ease-out/ease-in-out easing.
+- Pivot-based rotation for transparent image layers, enabling manually keyed 2D cut-out puppet limbs.
 - SRT caption overlays.
 - Optional Hindi Edge TTS adapter.
 - Optional narration + looped background music mix with voice loudness normalization, automatic music ducking and peak limiting.
