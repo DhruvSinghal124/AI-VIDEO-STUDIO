@@ -280,3 +280,20 @@ aivs publish --platform instagram --video outputs/final.mp4 --metadata outputs/f
 ```
 
 Meta tokens are read from the environment and are never written to the report. Keep OAuth files and tokens private. Inspect the MP4, title, caption, account and visibility first. API eligibility, permissions, review requirements and platform media rules still apply. No automatic posting happens during video generation.
+
+### Windows hardware and full-pipeline verification
+
+Run the diagnostic command to inspect Windows version, CPU, RAM, free disk, NVIDIA telemetry, Python packages, FFmpeg/ffprobe, Ollama and ComfyUI availability:
+
+```powershell
+aivs hardware-check --out outputs/windows_hardware_report.json
+```
+
+For an end-to-end check on the target laptop, open PowerShell in the repository root and run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\verify_windows.ps1 -InstallDependencies
+```
+
+The script validates the sample storyboard, renders a silent test MP4, performs deep media QC, then runs the full Hindi TTS + Whisper alignment + captions + final render pipeline and deep audio/video QC. It saves a stage-by-stage summary under `outputs/windows_verification_summary.json`. The full run needs internet for Edge TTS and the first Whisper model download. CPU is the safe default; use `-Device cuda` only after confirming the local CUDA stack. I cannot remotely execute this script on your physical laptop; the generated report is the evidence needed to verify its actual hardware and drivers.
