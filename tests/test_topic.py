@@ -91,7 +91,7 @@ def test_topic_storyboard_contains_timed_sfx_events(tmp_path):
             {"speaker": "narrator", "emotion": "neutral", "text": "Listen."},
             {"speaker": "character_male", "emotion": "suspense", "text": "What was that?"},
         ],
-        "scenes": [{"text": "LISTEN"}, {"text": "WHAT WAS THAT"}],
+        "scenes": [{"text": "LISTEN"}, {"text": "WHAT WAS THAT"}, {"text": "THE REVEAL"}],
         "description": "A test.", "hashtags": ["Test"], "thumbnail_text": "LISTEN",
         "beats": ["Hook", "Reveal"],
     }
