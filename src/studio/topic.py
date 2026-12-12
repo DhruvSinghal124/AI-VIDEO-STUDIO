@@ -14,6 +14,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .character_assets import create_character_assets
 from .storyboard import validate_storyboard
 
 EMOTIONS = {"neutral", "warm", "sad", "suspense", "excited", "angry", "comedic"}
@@ -140,18 +141,38 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path) -> dict[str, str
     scene_duration = duration / len(scenes)
     width, height, fps = 720, 1280, 24
     rendered_scenes = []
+    asset_root = root / "assets" / "characters"
+    roles = sorted({str(segment.get("speaker", "narrator")) for segment in plan["segments"]})
+    characters = {role: create_character_assets(asset_root, role) for role in roles}
+    segments = plan["segments"]
     for index, scene in enumerate(scenes):
         start, end = index * scene_duration, (index + 1) * scene_duration
         background, accent = PALETTES[index % len(PALETTES)]
         text = str(scene["text"]).strip()[:90]
+        speaker = str(segments[min(index, len(segments) - 1)].get("speaker", "narrator"))
+        character = characters.get(speaker, characters[roles[0]])
+        character_objects = [
+            {"type": "image", "id": f"{speaker}_body", "path": character["body"],
+             "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain"},
+            {"type": "image", "id": f"{speaker}_left_arm", "path": character["left_arm"],
+             "x": 188, "y": 735, "w": 90, "h": 210, "fit": "contain", "pivot": [52, 30],
+             "rotation": -8, "keyframes": [{"t": 0, "rotation": -8}, {"t": 0.5, "rotation": 24, "ease": "ease_in_out"}, {"t": 1, "rotation": -8}]},
+            {"type": "image", "id": f"{speaker}_right_arm", "path": character["right_arm"],
+             "x": 422, "y": 735, "w": 90, "h": 210, "fit": "contain", "pivot": [52, 30],
+             "rotation": 8, "keyframes": [{"t": 0, "rotation": 8}, {"t": 0.5, "rotation": -22, "ease": "ease_in_out"}, {"t": 1, "rotation": 8}]},
+            {"type": "image", "path": character["mouth_open"], "x": 230, "y": 570, "w": 260, "h": 555,
+             "fit": "contain", "opacity": 0,
+             "keyframes": [{"t": 0, "opacity": 0}, {"t": 0.18, "opacity": 255}, {"t": 0.78, "opacity": 255}, {"t": 1, "opacity": 0}]},
+        ]
         rendered_scenes.append({
             "start": round(start, 3), "end": round(end, 3), "background": scene.get("background", background),
             "objects": [
                 {"type": "rect", "x": 54, "y": 300, "w": 612, "h": 5, "fill": accent,
                  "keyframes": [{"t": 0, "w": 0}, {"t": 1, "w": 612, "ease": "ease_out"}]},
-                {"type": "text", "x": 360, "y": 610, "text": text, "font_size": 44,
+                *character_objects,
+                {"type": "text", "x": 360, "y": 360, "text": text, "font_size": 40,
                  "fill": "#FFFFFF", "anchor": "mm",
-                 "keyframes": [{"t": 0, "y": 700, "opacity": 0}, {"t": 0.35, "y": 610, "opacity": 255, "ease": "ease_out"}]},
+                 "keyframes": [{"t": 0, "y": 420, "opacity": 0}, {"t": 0.35, "y": 360, "opacity": 255, "ease": "ease_out"}]},
                 {"type": "text", "x": 360, "y": 1180, "text": str(plan["title"])[:48],
                  "font_size": 22, "fill": accent, "anchor": "mm"},
             ],
