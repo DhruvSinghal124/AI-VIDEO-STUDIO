@@ -341,6 +341,7 @@ def package_delivery(project_dir: str | Path, video_path: str | Path, result: di
         "voice.mp3": Path(result.get("voice", "")),
         "sound_effects.wav": Path(result.get("sound_effects") or ""),
         "lip_sync.json": Path((result.get("lip_sync") or {}).get("file") or ""),
+        "lip_sync_qa.json": Path((result.get("lip_sync") or {}).get("qa_report") or ""),
         "speaker_timings.json": Path(result.get("speaker_timings") or ""),
         "technical_qc.json": Path(result.get("qc_report", "")),
         "upload_pack.json": root / "upload_pack.json",
