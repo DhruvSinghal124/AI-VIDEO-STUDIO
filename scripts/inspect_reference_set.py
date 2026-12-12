@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-from studio.media import make_contact_sheet, probe_media
+from studio.media import MediaToolError, make_contact_sheet, probe_media
 
 
 def main() -> None:
@@ -41,7 +41,7 @@ def main() -> None:
                 "visual_review": "PENDING HUMAN REVIEW OF CONTACT SHEET AND FULL VIDEO",
             })
             print(f"[OK] {filename}: {metadata['duration_seconds']:.2f}s")
-        except Exception as exc:  # keep the batch moving and record failures
+        except (MediaToolError, FileNotFoundError, OSError, ValueError) as exc:  # record per-file failures
             inventory.append({"id": index, "filename": filename, "status": "ERROR", "error": str(exc)})
             print(f"[ERROR] {filename}: {exc}")
 
