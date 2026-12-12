@@ -50,7 +50,7 @@ def build_timeline(lines: list[dict], voice: str | None, timings: str | None) ->
 
 def mix_command(music: Path, voice: str | None) -> tuple[list[str], str]:
     if not voice:
-        return ["-i", str(music)], "[1:a]loudnorm=I=-16:TP=-1.5[a]"
+        return ["-i", str(music)], "[1:a]loudnorm=I=-14:TP=-1.5[a]"
     return (
         ["-i", voice, "-i", str(music)],
         "[1:a]loudnorm=I=-14:TP=-1.5,apad,asplit=2[v][key];"

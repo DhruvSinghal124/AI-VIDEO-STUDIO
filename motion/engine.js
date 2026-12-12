@@ -81,10 +81,34 @@ function withCamera(ctx, cam, depth, draw) {
   ctx.restore();
 }
 
+// Opening hook: two large lines, fully visible on the very first frame.
+function hook(ctx, t, line) {
+  const out = 1 - ramp(t, line.end - 0.3, line.end);
+  const pop = 1 + 0.06 * (1 - ramp(t, 0, 0.45));
+  ctx.save();
+  ctx.translate(W / 2, 320);
+  ctx.scale(pop, pop);
+  ctx.globalAlpha = out;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  line.hook.forEach((text, i) => {
+    let size = 112;
+    do { ctx.font = `${size}px Story`; size -= 4; } while (ctx.measureText(text).width > 920);
+    ctx.lineWidth = 18;
+    ctx.strokeStyle = 'rgba(14,10,34,0.95)';
+    ctx.fillStyle = i ? '#FFD36B' : '#FFFFFF';
+    ctx.strokeText(text, 0, i * 138 - 60);
+    ctx.fillText(text, 0, i * 138 - 60);
+  });
+  ctx.restore();
+}
+
 // Word-by-word captions: the spoken word is highlighted.
 function captions(ctx, t, lines) {
   const line = lines.find(l => t >= l.start && t < l.end);
   if (!line) return;
+  if (line.hook) return hook(ctx, t, line);
   const words = line.text.split(' ');
   const total = words.reduce((n, w) => n + w.length + 2, 0);
   const speaking = (line.end - line.start) * 0.8;

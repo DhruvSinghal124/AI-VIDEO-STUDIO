@@ -5,6 +5,17 @@ A local-first, reference-guided toolkit for creating original Hindi-first animat
 ## Vision
 Turn a topic into an original vertical short with a clear story, consistent visual language, meaningful motion, natural Hindi narration, synchronized captions, intentional sound and a verified MP4. References teach high-level production principles; they are not copied shot-for-shot.
 
+## Motion engine (new)
+Code-drawn cut-paper animation with camera moves, a first-frame hook and word-highlighted Hindi captions. One sample scene so far.
+
+```powershell
+pip install -r motion/requirements.txt
+python -m playwright install chromium
+python motion/render.py chawl --out outputs/chawl.mp4
+```
+
+See [motion/README.md](motion/README.md), the [hook playbook](docs/HOOK_PLAYBOOK.md) and [reference measurements](docs/REFERENCE_METRICS.md).
+
 ## Quick start (Windows 11)
 See [Windows setup](docs/SETUP_WINDOWS.md).
 

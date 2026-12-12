@@ -3,7 +3,7 @@
 const SHOTS_WIDE = [540, 960, 1.0];
 const SCENE = {
   lines: [
-    { text: 'हर खिड़की में एक कहानी जलती है', dur: 4.2, big: true, shot: SHOTS_WIDE },
+    { text: 'इन खिड़कियों में कोई एक अकेला है', dur: 3.6, hook: ['इन 5 खिड़कियों में', 'कोई एक अकेला है'], shot: SHOTS_WIDE },
     { text: 'कोई ख़त लिखता है, पर भेजता नहीं', dur: 4.4, shot: [325, 815, 2.05] },
     { text: 'कोई दो कप चाय बनाता है, पीता एक है', dur: 4.6, shot: [755, 815, 2.05] },
     { text: 'कोई पतंग में अपनी उम्मीद बाँधता है', dur: 4.4, shot: [600, 520, 1.6] },
@@ -140,7 +140,7 @@ function building(ctx, t) {
 }
 
 function windows(ctx, t) {
-  const on = i => ramp(t, 0.25 + i * 0.28, 0.75 + i * 0.28);
+  const on = i => 0.65 + 0.35 * ramp(t, 0.1 + i * 0.2, 0.6 + i * 0.2);
   // 1: the letter writer
   windowAt(ctx, 325, 815, on(0), t, 1, () => {
     const u = lineT(t, 1);
