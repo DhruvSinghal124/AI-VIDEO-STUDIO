@@ -1,0 +1,157 @@
+"""A simple deterministic 2D motion-graphics renderer (Pillow + FFmpeg)."""
+
+from __future__ import annotations
+
+import math
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
+
+from .media import MediaToolError, require_tool
+from .storyboard import validate_storyboard
+
+
+def _font(size: int, font_path: str | None = None) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    candidates = [font_path] if font_path else []
+    candidates += [
+        "C:/Windows/Fonts/Nirmala.ttf",
+        "C:/Windows/Fonts/mangal.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def _ease(value: float, mode: str) -> float:
+    value = max(0.0, min(1.0, value))
+    if mode == "ease_in_out":
+        return value * value * (3 - 2 * value)
+    if mode == "ease_out":
+        return 1 - (1 - value) ** 3
+    if mode == "ease_in":
+        return value ** 3
+    return value
+
+
+def _state(obj: dict[str, Any], local_time: float, scene_duration: float) -> dict[str, Any]:
+    base = {k: v for k, v in obj.items() if k not in {"keyframes", "type"}}
+    frames = sorted(obj.get("keyframes", []), key=lambda item: float(item["t"]))
+    if not frames:
+        return base
+    t = max(0.0, min(1.0, local_time / max(scene_duration, 1e-6)))
+    if t <= float(frames[0]["t"]):
+        return {**base, **{k: v for k, v in frames[0].items() if k != "t"}}
+    if t >= float(frames[-1]["t"]):
+        return {**base, **{k: v for k, v in frames[-1].items() if k != "t"}}
+    for left, right in zip(frames, frames[1:]):
+        lt, rt = float(left["t"]), float(right["t"])
+        if lt <= t <= rt:
+            progress = _ease((t - lt) / max(rt - lt, 1e-6), right.get("ease", "linear"))
+            result = dict(base)
+            for key in set(left) | set(right):
+                if key in {"t", "ease"}:
+                    continue
+                a, b = left.get(key, right.get(key)), right.get(key, left.get(key))
+                if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+                    result[key] = a + (b - a) * progress
+                else:
+                    result[key] = a if progress < 1 else b
+            return result
+    return base
+
+
+def _draw_object(draw: ImageDraw.ImageDraw, obj: dict[str, Any], state: dict[str, Any], font_path: str | None) -> None:
+    kind = obj["type"]
+    x, y = float(state.get("x", 0)), float(state.get("y", 0))
+    opacity = max(0, min(255, int(state.get("opacity", 255))))
+    fill = state.get("fill", "#ffffff")
+    if isinstance(fill, str) and fill.startswith("#") and len(fill) == 7 and opacity < 255:
+        fill = tuple(bytes.fromhex(fill[1:])) + (opacity,)
+    if kind == "rect":
+        w, h = float(state.get("w", 100)), float(state.get("h", 100))
+        radius = int(state.get("radius", 0))
+        box = (x, y, x + w, y + h)
+        if radius:
+            draw.rounded_rectangle(box, radius=radius, fill=fill, outline=state.get("outline"))
+        else:
+            draw.rectangle(box, fill=fill, outline=state.get("outline"))
+    elif kind == "ellipse":
+        w, h = float(state.get("w", 100)), float(state.get("h", 100))
+        draw.ellipse((x, y, x + w, y + h), fill=fill, outline=state.get("outline"))
+    elif kind == "line":
+        x2, y2 = float(state.get("x2", x + 100)), float(state.get("y2", y))
+        draw.line((x, y, x2, y2), fill=fill, width=int(state.get("width", 4)))
+    elif kind == "text":
+        text = str(state.get("text", ""))
+        size = int(state.get("font_size", 56))
+        font = _font(size, font_path)
+        anchor = state.get("anchor", "mm")
+        draw.text((x, y), text, fill=fill, font=font, anchor=anchor, stroke_width=int(state.get("stroke_width", 0)), stroke_fill=state.get("stroke_fill"))
+
+
+def render_storyboard(
+    storyboard: dict[str, Any],
+    output: str | Path,
+    narration: str | Path | None = None,
+    font_path: str | None = None,
+) -> Path:
+    validate_storyboard(storyboard)
+    settings = storyboard.get("settings", {})
+    width, height = int(settings.get("width", 1080)), int(settings.get("height", 1920))
+    fps = int(settings.get("fps", 30))
+    duration = max(float(scene["end"]) for scene in storyboard["scenes"])
+    output_path = Path(output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg = require_tool("ffmpeg")
+    with tempfile.TemporaryDirectory(prefix="aivs-frames-") as temp:
+        frame_dir = Path(temp)
+        total_frames = math.ceil(duration * fps)
+        for frame_no in range(total_frames):
+            timestamp = frame_no / fps
+            scene = next(
+                (s for s in storyboard["scenes"] if float(s["start"]) <= timestamp < float(s["end"])),
+                storyboard["scenes"][-1],
+            )
+            background = scene.get("background", "#111827")
+            image = Image.new("RGBA", (width, height), background)
+            draw = ImageDraw.Draw(image, "RGBA")
+            local = timestamp - float(scene["start"])
+            scene_duration = float(scene["end"]) - float(scene["start"])
+            for obj in scene.get("objects", []):
+                state = _state(obj, local, scene_duration)
+                _draw_object(draw, obj, state, font_path)
+            image.convert("RGB").save(frame_dir / f"frame_{frame_no:06d}.jpg", quality=92)
+        command = [
+            ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+            "-framerate", str(fps), "-i", str(frame_dir / "frame_%06d.jpg"),
+        ]
+        if narration:
+            audio_path = Path(narration)
+            if not audio_path.is_file():
+                raise FileNotFoundError(audio_path)
+            command += ["-i", str(audio_path), "-map", "0:v:0", "-map", "1:a:0", "-shortest"]
+        command += [
+            "-c:v", settings.get("video_codec", "libx264"),
+            "-preset", settings.get("preset", "medium"),
+            "-crf", str(settings.get("crf", 18)),
+            "-pix_fmt", "yuv420p",
+        ]
+        if narration:
+            command += ["-c:a", "aac", "-b:a", "192k"]
+        else:
+            command += ["-an"]
+        command += ["-movflags", "+faststart", str(output_path)]
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        if result.returncode:
+            raise MediaToolError(result.stderr.strip() or "FFmpeg render failed")
+    return output_path
