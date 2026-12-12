@@ -173,7 +173,10 @@ def _thumbnail(path: Path, text: str, accent: str, character_path: str | None = 
     image.save(path, quality=94)
 
 
-def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = "suspense") -> dict[str, str]:
+def build_assets(
+    plan: dict[str, Any], project_dir: str | Path, *, style: str = "suspense",
+    comfyui_url: str | None = None, comfyui_checkpoint: str | None = None,
+) -> dict[str, str]:
     """Write validated dialogue, storyboard, metadata pack and a simple thumbnail concept."""
     _validate_plan(plan)
     root = Path(project_dir)
@@ -190,6 +193,22 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
     roles = sorted({str(segment.get("speaker", "narrator")) for segment in plan["segments"]})
     characters = {role: create_character_assets(asset_root, role) for role in roles}
     segments = plan["segments"]
+    scene_backgrounds: dict[int, str] = {}
+    if comfyui_url:
+        from .comfyui import generate_scene_background
+        background_root = root / "assets" / "backgrounds"
+        for scene_index, scene in enumerate(scenes):
+            scene_prompt = (
+                f"Vertical 9:16 background environment for an original {visual_style['label']} short, "
+                f"scene: {scene['text']}. {visual_style['label']} art direction, cinematic composition, "
+                "rich environmental detail, clean negative space for subtitles, no people, no characters, "
+                "no text, no letters, no logos, coherent color palette."
+            )
+            generated = generate_scene_background(
+                scene_prompt, background_root / f"scene_{scene_index + 1:02d}.png",
+                base_url=comfyui_url, checkpoint=comfyui_checkpoint, seed=20261212 + scene_index,
+            )
+            scene_backgrounds[scene_index] = str(generated.resolve())
     for index, scene in enumerate(scenes):
         start, end = index * scene_duration, (index + 1) * scene_duration
         background = visual_style["backgrounds"][index % len(visual_style["backgrounds"])]
@@ -236,6 +255,11 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
         rendered_scenes.append({
             "start": round(start, 3), "end": round(end, 3), "background": scene.get("background", background),
             "objects": [
+                *([{"type": "image", "path": scene_backgrounds[index], "x": 0, "y": 0,
+                    "w": 720, "h": 1280, "fit": "cover",
+                    "keyframes": [{"t": 0, "x": 0, "y": 0, "w": 720, "h": 1280},
+                                  {"t": 1, "x": -18, "y": -32, "w": 756, "h": 1344,
+                                   "ease": "ease_in_out"}]}] if index in scene_backgrounds else []),
                 {"type": "rect", "x": 54, "y": 300, "w": 612, "h": 5, "fill": accent,
                  "keyframes": [{"t": 0, "w": 0}, {"t": 1, "w": 612, "ease": "ease_out"}]},
                 *character_objects,
