@@ -1,6 +1,6 @@
 import math
 
-import pytest
+import math\n\nimport pytest
 
 from studio.storyboard import StoryboardError, validate_storyboard
 
@@ -101,4 +101,22 @@ def test_invalid_caption_size_is_rejected():
     story = valid_story()
     story["settings"]["caption_font_size"] = 4
     with pytest.raises(StoryboardError, match="caption_font_size"):
+        validate_storyboard(story)
+
+def test_puppet_image_pivot_is_validated():
+    story = valid_story()
+    story["scenes"][0]["objects"][0] = {
+        "type": "image", "path": "arm.png", "pivot": [10, 30],
+        "keyframes": [{"t": 0, "rotation": 0}, {"t": 1, "rotation": 80}],
+    }
+    validate_storyboard(story)
+
+
+@pytest.mark.parametrize("pivot", [[10], [1, 2, 3], ["x", 10], [math.nan, 5]])
+def test_invalid_puppet_pivots_are_rejected(pivot):
+    story = valid_story()
+    story["scenes"][0]["objects"][0] = {
+        "type": "image", "path": "arm.png", "pivot": pivot,
+    }
+    with pytest.raises(StoryboardError, match="pivot"):
         validate_storyboard(story)
