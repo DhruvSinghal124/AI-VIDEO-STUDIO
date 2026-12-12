@@ -87,7 +87,7 @@ def create_character_assets(output_dir: str | Path, character: str = "narrator")
                 d.ellipse(box, fill="#54232A", outline="#321619", width=3)
         _save_part(mouth_path, (300, 640), mouth)
         paths["visemes"][shape] = str(mouth_path.resolve())
-    paths["mouth_closed"] = paths["visemes"]["X"]
+    blink_path = root / "blink.png"\n    def blink(d: ImageDraw.ImageDraw) -> None:\n        d.arc((110, 96, 132, 119), 10, 170, fill="#30251F", width=6)\n        d.arc((168, 96, 190, 119), 10, 170, fill="#30251F", width=6)\n    _save_part(blink_path, (300, 640), blink)\n    paths["blink"] = str(blink_path.resolve())\n    paths["mouth_closed"] = paths["visemes"]["X"]
     paths["mouth_open"] = paths["visemes"]["D"]
     paths["role"] = character
     return paths
