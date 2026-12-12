@@ -83,6 +83,8 @@ Twelve style slots are documented. The eight earlier style labels are preserved 
 - `docs/` — architecture, setup, workflow, style bibles, privacy, QC.
 - `docs/styles/` — STYLE-01 through STYLE-12 profile files.
 - `prompts/` — reusable analysis, creative brief, and QC prompts.
+- `schemas/` — storyboard JSON schema.
+- `LICENSE`, `CONTRIBUTING.md`, `CHANGELOG.md` — project governance.
 - `tests/` — automated tests.
 - `references/` and `outputs/` — private local media; ignored by Git.
 
