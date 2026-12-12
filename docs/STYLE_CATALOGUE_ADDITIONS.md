@@ -13,7 +13,7 @@ This catalogue supplements the original 12 reference-derived styles. The followi
 | STYLE-17 | Minimal Chibi Cartoon | Accessible family stories and light recaps |
 | STYLE-18 | 16-Bit Pixel-Art Mythology | Retro game-inspired mythological storytelling |
 
-## Additional code-renderable styles found in ai-video-editor.zip
+## Additional faceless-shorts style profiles\n\nThe faceless-shorts archive contributes six more detailed styles now documented as STYLE-19 to STYLE-24: Deep Dive 3D, Night File 3D, Inside Out flat 2D, Stick Story, Paper Atlas and Tall Tale hybrid. These profiles include visual grammar, narrative structure, captions, sound direction and rejection checks. They are not yet implemented in the Python renderer.\n\n## Additional code-renderable styles found in ai-video-editor.zip
 
 These seven style concepts are especially suitable for a future motion-graphics backend:
 - Creator Motion Graphics — kinetic typography, marker accents, counters and dark creator-edit look.
