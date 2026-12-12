@@ -36,8 +36,7 @@ def prepare_short(
         if voice:
             profiles["speakers"][role]["voice"] = voice
     profiles_path = project_dir / "voice_profiles.json"
-    profiles_path.write_text(json.dumps(profiles, ensure_ascii=False, indent=2) + "
-", encoding="utf-8")
+    profiles_path.write_text(json.dumps(profiles, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if tts_engine == "pocket-hindi":
         from .pocket_voice import render_pocket_audition_set
         auditions = render_pocket_audition_set(assets["dialogue"], project_dir / "voice_auditions", profiles_path)
