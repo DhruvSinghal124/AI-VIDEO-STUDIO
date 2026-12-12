@@ -23,7 +23,7 @@ def test_unclosed_interval_is_ignored():
 
 
 def test_quality_report_checks_true_portrait_ratio(monkeypatch, tmp_path):
-    import studio.qc as qc
+    from studio import qc
 
     media = {
         "video": {"width": 720, "height": 1280, "fps": "24/1"},
@@ -39,7 +39,7 @@ def test_quality_report_checks_true_portrait_ratio(monkeypatch, tmp_path):
 
 
 def test_quality_report_rejects_wrong_portrait_ratio(monkeypatch, tmp_path):
-    import studio.qc as qc
+    from studio import qc
 
     media = {
         "video": {"width": 720, "height": 1000, "fps": "24/1"},
