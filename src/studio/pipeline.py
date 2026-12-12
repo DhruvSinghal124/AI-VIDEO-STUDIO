@@ -60,7 +60,15 @@ def produce_video(
     from .lipsync import apply_viseme_cues, generate_viseme_cues
     lipsync_path = output.with_suffix(".lipsync.json")
     lipsync_payload = generate_viseme_cues(voice_path, dialogue_text, lipsync_path)
-    lipsync_count = apply_viseme_cues(storyboard, lipsync_payload) if lipsync_payload else 0
+    timings_path = voice_path.with_suffix(".timings.json")
+    speaker_timings = (
+        json.loads(timings_path.read_text(encoding="utf-8")).get("segments", [])
+        if timings_path.is_file() else None
+    )
+    lipsync_count = (
+        apply_viseme_cues(storyboard, lipsync_payload, speaker_timings)
+        if lipsync_payload else 0
+    )
     alignment = transcribe_audio_to_srt(
         voice_path,
         captions_path,
