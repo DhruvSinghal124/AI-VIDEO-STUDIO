@@ -9,7 +9,8 @@ def test_character_asset_generator_creates_transparent_reusable_parts(tmp_path):
     for key in ("body", "left_upper", "left_forearm", "right_upper", "right_forearm", "mouth_closed", "mouth_open"):
         image = Image.open(assets[key])
         assert image.mode == "RGBA"
-        assert image.getchannel("A").getbbox() is not None\n    assert set(assets["visemes"]) == set("ABCDEFGHX")
+        assert image.getchannel("A").getbbox() is not None
+    assert set(assets["visemes"]) == set("ABCDEFGHX")
 
 
 def test_character_asset_generator_rejects_unknown_role(tmp_path):
