@@ -170,7 +170,9 @@ def _audio_filter_complex(
     voice_target = float(settings.get("voice_target_lufs", -16))
     if not math.isfinite(music_volume) or not 0 <= music_volume <= 1:
         raise ValueError("music_volume must be between 0 and 1.")
-    if not math.isfinite(sfx_volume) or not 0 <= sfx_volume <= 1:\n        raise ValueError("sfx_volume must be between 0 and 1.")\n    if not math.isfinite(voice_target) or not -23 <= voice_target <= -12:
+    if not math.isfinite(sfx_volume) or not 0 <= sfx_volume <= 1:
+        raise ValueError("sfx_volume must be between 0 and 1.")
+    if not math.isfinite(voice_target) or not -23 <= voice_target <= -12:
         raise ValueError("voice_target_lufs must be between -23 and -12 LUFS.")
 
     if has_narration and has_music:
