@@ -139,15 +139,15 @@ def _draw_image_layer(canvas: Image.Image, obj: dict[str, Any], state: dict[str,
         radius = math.ceil(math.hypot(max(pivot_x, width - pivot_x), max(pivot_y, height - pivot_y))) + 2
         side = radius * 2 + 2
         part_layer = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-        part_layer.alpha_composite(resized, (radius - int(round(pivot_x)), radius - int(round(pivot_y))))
+        part_layer.alpha_composite(resized, (radius - round(pivot_x), radius - round(pivot_y)))
         part_layer = part_layer.rotate(
             rotation,
             resample=Image.Resampling.BICUBIC,
             center=(radius, radius),
             expand=False,
         )
-        x = int(round(x + pivot_x - radius))
-        y = int(round(y + pivot_y - radius))
+        x = round(x + pivot_x - radius)
+        y = round(y + pivot_y - radius)
         resized = part_layer
     elif rotation:
         resized = resized.rotate(rotation, resample=Image.Resampling.BICUBIC, expand=True)
