@@ -147,6 +147,10 @@ def main() -> None:
     publish.add_argument("--api-version", default="v27.0")
     publish.add_argument("--no-share-to-feed", action="store_true")
 
+    hardware = sub.add_parser("hardware-check", help="Report Windows hardware, dependencies and local AI services")
+    hardware.add_argument("--out", help="Optional JSON report output path")
+    hardware.add_argument("--comfyui-url", default="http://127.0.0.1:8188")
+
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
     qc.add_argument("video")
     qc.add_argument("--width", type=int)
@@ -286,6 +290,9 @@ def main() -> None:
             args.input, args.output, model_size=args.model, language=args.language,
             transcribe=not args.no_transcribe, expected_count=args.expected_count, device=args.device,
         ))
+    elif args.command == "hardware-check":
+        from .hardware import collect_hardware_report
+        _write_json(collect_hardware_report(comfyui_url=args.comfyui_url), args.out)
     elif args.command == "publish":
         from .publishing import publish_video
         _write_json(publish_video(
