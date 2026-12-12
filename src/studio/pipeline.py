@@ -100,6 +100,7 @@ def produce_video(
         expected_height=settings.get("height"),
         expected_fps=settings.get("fps"),
         require_audio=True,
+        deep=True,
     )
     result = {
         "video": str(output),

@@ -32,8 +32,8 @@ jobs:
       - run: aivs validate-story examples/storyboard_demo.json
       - run: python scripts/render_character_demo.py
       - run: aivs render examples/storyboard_demo.json --out /tmp/aivs-demo.mp4
-      - run: aivs qc /tmp/aivs-demo.mp4 --width 720 --height 1280 --fps 24
+      - run: aivs qc /tmp/aivs-demo.mp4 --width 720 --height 1280 --fps 24 --deep
       - run: ffmpeg -hide_banner -loglevel error -y -f lavfi -i "sine=frequency=440:duration=2" -ac 1 -ar 44100 /tmp/aivs-voice.wav
       - run: ffmpeg -hide_banner -loglevel error -y -f lavfi -i "sine=frequency=220:duration=2" -ac 1 -ar 44100 /tmp/aivs-music.wav
       - run: aivs render examples/storyboard_demo.json --out /tmp/aivs-audio-demo.mp4 --audio /tmp/aivs-voice.wav --music /tmp/aivs-music.wav
-      - run: aivs qc /tmp/aivs-audio-demo.mp4 --require-audio
+      - run: aivs qc /tmp/aivs-audio-demo.mp4 --require-audio --deep

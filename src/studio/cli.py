@@ -116,6 +116,7 @@ def main() -> None:
     qc.add_argument("--height", type=int)
     qc.add_argument("--fps", type=int)
     qc.add_argument("--require-audio", action="store_true")
+    qc.add_argument("--deep", action="store_true", help="Decode media and inspect black/frozen frames, silence and clipping")
     qc.add_argument("--out")
 
     auto = sub.add_parser("auto", help="Create a short from a topic using local Ollama + voice/render pipeline")
@@ -224,7 +225,7 @@ def main() -> None:
         launch()
     elif args.command == "qc":
         _write_json(
-            quality_report(args.video, args.width, args.height, args.fps, args.require_audio),
+            quality_report(args.video, args.width, args.height, args.fps, args.require_audio, deep=args.deep),
             args.out,
         )
 

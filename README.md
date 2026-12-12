@@ -195,3 +195,19 @@ code-mixed English and named entities can be uneven. Listen to the audition befo
 To use a different voice, add a per-role `pocket_voice` path to
 `config/voice_profiles.json`; only use recordings you own or have explicit permission
 to use. The model is CPU-based and downloads its weights/config on first run.
+
+### Deep video quality checks
+
+Run metadata-only QC with:
+
+```powershell
+aivs qc outputs/final.mp4 --width 720 --height 1280 --fps 24 --require-audio
+```
+
+For a full decode and signal review, add `--deep`:
+
+```powershell
+aivs qc outputs/final.mp4 --width 720 --height 1280 --fps 24 --require-audio --deep
+```
+
+Deep QC decodes the video and audio streams, reports black-frame, frozen-frame and long-silence intervals, and records audio level/clipping diagnostics. These content anomalies are warnings because fades, intentional still shots and pauses can be valid; decode failures, invalid output geometry and missing required audio fail the technical gate. Deep QC is also run automatically by the topic-to-video production pipeline. A technical pass is not a substitute for watching the complete video and checking its story, visuals, pronunciation and caption accuracy.
