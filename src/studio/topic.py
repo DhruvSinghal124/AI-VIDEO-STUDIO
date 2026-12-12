@@ -196,7 +196,7 @@ def build_assets(plan: dict[str, Any], project_dir: str | Path, *, style: str = 
             {"type": "image", "id": f"{speaker}_body", "path": character["body"],
              "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",
              "keyframes": [{"t": 0, "y": 570}, {"t": 0.5, "y": 560, "ease": "ease_in_out"}, {"t": 1, "y": 570}]},
-            {"type": "image", "id": f"{speaker}_mouth", "path": character["visemes"]["X"],
+            {"type": "image", "id": f"{speaker}_blink", "path": character["blink"],\n             "x": 230, "y": 570, "w": 260, "h": 555, "fit": "contain",\n             "keyframes": [{"t": 0, "opacity": 0}, {"t": 0.16, "opacity": 255},\n                           {"t": 0.19, "opacity": 0}, {"t": 0.73, "opacity": 255},\n                           {"t": 0.76, "opacity": 0}, {"t": 1, "opacity": 0}]},\n            {"type": "image", "id": f"{speaker}_mouth", "path": character["visemes"]["X"],
              "viseme_paths": character["visemes"], "x": 230, "y": 570, "w": 260, "h": 555,
              "fit": "contain", "keyframes": [{"t": 0, "path": character["visemes"]["X"]}]},
         ])
