@@ -168,7 +168,7 @@ def main() -> None:
     auto.add_argument("--language", default="Hindi/Hinglish")
     auto.add_argument("--audience", default="18-30")
     auto.add_argument("--style", default="curiosity and suspense", help="Story tone")
-    auto.add_argument("--visual-style", default="suspense", help="Executable visual preset: suspense, storybook, paper_atlas, cutout_puppet, cel_epic, chibi, pixel_art, clean_tech")
+    auto.add_argument("--visual-style", default="auto", help="Use auto to select from 24 reference profiles, or choose a renderer preset manually")
     auto.add_argument("--whisper-model", default="small", choices=["tiny", "base", "small", "medium"])
     auto.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     auto.add_argument("--music")
@@ -237,7 +237,13 @@ def main() -> None:
         story_qa = evaluate_story_plan(
             plan, model=args.story_critic_model, use_llm=not args.no_story_critic,
         )
-        assets = build_assets(plan, project_dir, style=args.visual_style,
+        visual_style = args.visual_style
+        if visual_style == "auto":
+            from .style_router import select_reference_style
+            selection = select_reference_style(args.topic, plan)
+            plan["reference_style_selection"] = selection
+            visual_style = selection["renderer_style"]
+        assets = build_assets(plan, project_dir, style=visual_style,
                               comfyui_url=args.comfyui_url, comfyui_checkpoint=args.comfyui_checkpoint)
         write_story_report(story_qa, project_dir / "story_qa.json")
         result = produce_video(
