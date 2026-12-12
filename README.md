@@ -3,7 +3,7 @@
 A local-first, reference-guided toolkit for creating original Hindi-first animated short videos.
 
 ## Vision
-Turn a topic into an original, polished vertical short: clear story, consistent visual language, continuous motion, natural Hindi narration, synchronized captions, intentional audio, and a verified MP4. Reference videos teach high-level production principles; they are not copied shot-for-shot.
+Turn a topic into an original vertical short with a clear story, consistent visual language, meaningful motion, natural Hindi narration, synchronized captions, intentional sound and a verified MP4. References teach high-level production principles; they are not copied shot-for-shot.
 
 ## Quick start (Windows 11)
 See [Windows setup](docs/SETUP_WINDOWS.md).
@@ -25,16 +25,22 @@ FFmpeg and FFprobe must be installed and available on PATH.
 aivs init "A story about courage" --out projects/courage
 ```
 
-This creates project metadata, a starter storyboard, script placeholder, captions folder, render folder, and QC report.
-
-## Inspect reference videos
-Keep source MP4s in the private, gitignored `references/` folder. Name them `VIDEO_01.mp4` through `VIDEO_12.mp4`.
+## Inspect all 12 reference videos
+Keep source MP4s in the private, gitignored `references/` folder as `VIDEO_01.mp4` through `VIDEO_12.mp4`.
 
 ```powershell
 python scripts/inspect_reference_set.py --input references --output work/reference_intake --frames 16
 ```
 
-The script creates metadata and contact sheets. It does **not** listen to audio or complete human visual analysis. Complete each reference profile using [the analysis template](docs/templates/REFERENCE_ANALYSIS_TEMPLATE.md). See [reference inventory](docs/REFERENCE_INVENTORY.md) and [12 style profiles](docs/styles/).
+The batch script creates metadata and contact sheets; it does not listen to audio or replace human visual analysis. All twelve written visual analyses are stored in [reference_analyses](docs/reference_analyses/), with a dedicated [style profile](docs/styles/) for each video. The eight original analyses used eight sampled frames per video; the four newer analyses used sixteen sampled frames per video.
+
+### Optional local Hindi/Hinglish transcription
+```powershell
+pip install -e ".[audio]"
+python scripts/transcribe_references.py --input references --output work/transcripts --model small --language hi
+```
+
+This downloads a local Whisper model and runs on CPU; it is free/open source but needs internet for the initial model download and processing time. Machine transcripts require manual correction. They do not describe voice timbre, emotion, music, SFX or mix; listen to the audio for those.
 
 ## Render a sample
 ```powershell
@@ -44,52 +50,45 @@ aivs inspect outputs/demo.mp4
 aivs qc outputs/demo.mp4 --width 720 --height 1280 --fps 24
 ```
 
-With narration, captions, and optional background music:
+With narration, captions and optional background music:
 ```powershell
 aivs voice "नमस्ते, आज हम एक छोटी कहानी सुनेंगे।" --out outputs/narration.mp3 --voice hi-IN-SwaraNeural
 aivs render projects/courage/source/storyboard.json --out outputs/courage.mp4 --audio outputs/narration.mp3 --captions projects/courage/captions/narration.srt --music assets/original_music.mp3
 aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 ```
 
-The optional Edge TTS adapter requires network access and may change availability. Always listen to the resulting voice; a generated file is not automatically natural or upload-ready.
+The optional Edge TTS adapter needs network access and may change availability/terms. Always listen to the resulting voice; a generated file is not automatically natural or upload-ready.
 
-## What is implemented
-- FFprobe-based video metadata inspection.
-- FFmpeg contact-sheet extraction at evenly spaced timestamps.
-- Batch intake report for 12 reference slots.
-- JSON storyboard validation with timing, overlap, and gap checks.
-- Pillow-based 2D renderer for text, rectangles, ellipses, lines, and image layers with fit/opacity/rotation.
-- Numeric keyframe interpolation with linear/ease-in/ease-out/ease-in-out easing.
-- Optional SRT caption overlay.
+## Implemented
+- FFprobe media metadata inspection and FFmpeg contact sheets.
+- Batch intake reporting for 12 references.
+- JSON storyboard validation (scene timing, overlap, gaps, object types, keyframe ranges).
+- Pillow/FFmpeg 2D renderer for text, shapes and local image layers with fit, opacity and rotation.
+- Numeric keyframes with linear/ease-in/ease-out/ease-in-out easing.
+- SRT caption overlays.
 - Optional Hindi Edge TTS adapter.
-- Optional narration + background music mix.
-- Technical QC for file, video stream, resolution, frame rate, duration, portrait aspect, and required audio.
-- Per-video project scaffolding.
-- Pytest suite and GitHub Actions CI.
+- Optional narration + looped background music mix.
+- Technical QC for file, video stream, resolution, frame rate, duration, portrait aspect and required audio.
+- Project scaffolding, pytest suite, Ruff lint and GitHub Actions CI.
 
 ## Honest capability boundary
-This repository is a working **starter production toolkit**, not a one-click generative film studio yet. The current renderer does not generate AI images/video and does not yet support imported image layers, character rigging, advanced compositing, automatic speech recognition/alignment, word-level captions, lip-sync, sound-effect generation, or automatic story generation. Technical QC cannot judge whether animation feels smooth, Hindi voice sounds natural, or captions match every spoken word; those need human review. These are explicit future modules, not features to assume.
+This is a working **starter production toolkit**, not a one-click generative film studio. It does not generate AI images or video. It does not yet support character rigs, advanced compositing, automatic speech recognition/alignment inside the render pipeline, word-level captions, lip-sync, SFX generation, or automatic story generation. Technical QC cannot judge whether motion feels smooth, voice sounds natural, or captions match every spoken word; human review remains mandatory.
 
-## Reference set status
-Twelve style slots are documented. The eight earlier style labels are preserved as provisional labels; their source MP4s and detailed prior analysis files were not in the initially empty repository. Styles 09–12 await inspection of the four additional videos. The inventory never pretends that a filename or remembered label proves source access or audio analysis.
+## Reference set and evidence
+Twelve visual reference analyses and twelve style profiles are included. Audio streams are present in all twelve source files, but the tracks have not yet been listened to; voice/music/SFX profiles remain pending. The first eight references were visually reviewed with eight sampled frames each; references 09–12 with sixteen sampled frames each. This is not exhaustive frame-by-frame review. See [inventory and evidence limits](docs/REFERENCE_INVENTORY.md).
+
+Raw MP4s are intentionally not committed to GitHub. Keep them in private local storage. The repo contains written analyses, not source video files.
 
 ## Project map
-- `CLAUDE.md` — Claude Code operating instructions.
-- `.claude/skills/reference-video-production/SKILL.md` — reusable production skill.
-- `src/studio/` — Python production toolkit.
-- `scripts/` — batch utilities.
-- `config/` — default render configuration.
-- `examples/` — sample storyboard and captions.
-- `docs/` — architecture, setup, workflow, style bibles, privacy, QC.
-- `docs/styles/` — STYLE-01 through STYLE-12 profile files.
-- `prompts/` — reusable analysis, creative brief, and QC prompts.
-- `schemas/` — storyboard JSON schema.
-- `LICENSE`, `CONTRIBUTING.md`, `CHANGELOG.md` — project governance.
-- `tests/` — automated tests.
+- `CLAUDE.md` and `.claude/skills/reference-video-production/SKILL.md` — Claude operating instructions and skill.
+- `src/studio/` — Python toolkit.
+- `scripts/` — reference intake and optional transcription.
+- `config/`, `schemas/`, `examples/` — settings, schema and examples.
+- `docs/reference_analyses/`, `docs/styles/`, `docs/bibles/` — 12 references and production bibles.
+- `docs/` — setup, architecture, workflow, audio, privacy, QC and templates.
+- `prompts/` — reusable prompts.
+- `tests/` and `.github/workflows/` — tests and CI.
 - `references/` and `outputs/` — private local media; ignored by Git.
 
 ## Privacy and rights
-Never commit credentials, private source media, or assets without rights. See [Security and Privacy](docs/SECURITY_AND_PRIVACY.md).
-
-## Quality gate
-A successful export is not upload-ready by itself. Apply [the QC checklist](docs/QUALITY_CONTROL.md) to the final encoded MP4 and mark any untested dimension honestly.
+Never commit credentials, private source media or assets without rights. See [Security and Privacy](docs/SECURITY_AND_PRIVACY.md).
