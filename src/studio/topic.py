@@ -9,8 +9,8 @@ import hashlib
 import json
 import re
 import shutil
-import zipfile
 import subprocess
+import zipfile
 from pathlib import Path
 from typing import Any
 
