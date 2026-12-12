@@ -52,7 +52,9 @@ aivs qc outputs/demo.mp4 --width 720 --height 1280 --fps 24
 
 With narration, captions and optional background music:
 ```powershell
-aivs voice "नमस्ते, आज हम एक छोटी कहानी सुनेंगे।" --out outputs/narration.mp3 --voice hi-IN-SwaraNeural\naivs voice-script examples/dialogue_script.json --out outputs/dialogue.mp3\naivs voice-audition examples/dialogue_script.json --out work/voice-auditions
+aivs voice "नमस्ते, आज हम एक छोटी कहानी सुनेंगे।" --out outputs/narration.mp3 --voice hi-IN-SwaraNeural 
+aivs voice-script examples/dialogue_script.json --out outputs/dialogue.mp3 
+aivs voice-audition examples/dialogue_script.json --out work/voice-auditions
 aivs render projects/courage/source/storyboard.json --out outputs/courage.mp4 --audio outputs/narration.mp3 --captions projects/courage/captions/narration.srt --music assets/original_music.mp3
 aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 ```
@@ -84,7 +86,9 @@ Raw MP4s are intentionally not committed to GitHub. Keep them in private local s
 - `src/studio/` — Python toolkit.
 - `scripts/` — reference intake and optional transcription.
 - `config/`, `schemas/`, `examples/` — settings, schema and examples.
-- `docs/reference_analyses/`, `docs/styles/`, `docs/bibles/` — 12 reference analyses, 18 style profiles and production bibles.\n- `docs/TOOLKIT_REVIEW_2026-12.md` — review of the user-supplied video-editor, Blender, faceless, stream-clips, Roblox and style-skill archives.\n- `docs/PIPELINE_ARCHITECTURE_DECISIONS.md` — reusable pipeline/backend decisions from those archives.
+- `docs/reference_analyses/`, `docs/styles/`, `docs/bibles/` — 12 reference analyses, 18 style profiles and production bibles. 
+- `docs/TOOLKIT_REVIEW_2026-12.md` — review of the user-supplied video-editor, Blender, faceless, stream-clips, Roblox and style-skill archives. 
+- `docs/PIPELINE_ARCHITECTURE_DECISIONS.md` — reusable pipeline/backend decisions from those archives.
 - `docs/` — setup, architecture, workflow, audio, privacy, QC and templates.
 - `prompts/` — reusable prompts.
 - `tests/` and `.github/workflows/` — tests and CI.
