@@ -177,7 +177,7 @@ def main() -> None:
         ))
     elif args.command == "auto":
         from .pipeline import produce_video
-        from .topic import build_assets, generate_plan
+        from .topic import build_assets, generate_plan, package_delivery
         output = Path(args.out)
         project_dir = output.parent / f"{output.stem}_project"
         plan = generate_plan(
@@ -190,8 +190,10 @@ def main() -> None:
             profiles_path=args.profiles, music_path=args.music, font_path=args.font,
             model_size=args.whisper_model, language="hi", device=args.device,
         )
+        delivery = package_delivery(project_dir, output, result)
         result.update({"project_dir": str(project_dir), "upload_pack": str(project_dir / "upload_pack.json"),
-                       "thumbnail_concept": str(project_dir / "thumbnail_concept.jpg")})
+                       "thumbnail_concept": str(project_dir / "thumbnail_concept.jpg"),
+                       "project_bundle": delivery["bundle"], "manifest": delivery["manifest"]})
         _write_json(result)
 
     elif args.command == "blender-check":
