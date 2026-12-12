@@ -1,0 +1,16 @@
+{
+  "project_name": "my-first-short",
+  "language": "hi-IN",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "duration_seconds": 15,
+  "video_codec": "libx264",
+  "video_preset": "medium",
+  "crf": 18,
+  "pixel_format": "yuv420p",
+  "audio_codec": "aac",
+  "audio_bitrate": "192k",
+  "safe_margin_percent": 8,
+  "default_font_size": 64
+}
