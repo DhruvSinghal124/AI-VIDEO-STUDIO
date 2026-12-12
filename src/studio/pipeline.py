@@ -48,6 +48,12 @@ def produce_video(
     report_path = output.with_suffix(".qc.json")
 
     render_dialogue(dialogue_path, voice_path, profiles_path)
+    dialogue = json.loads(Path(dialogue_path).read_text(encoding="utf-8"))
+    dialogue_text = " ".join(str(segment.get("text", "")) for segment in dialogue.get("segments", []))
+    from .lipsync import apply_viseme_cues, generate_viseme_cues
+    lipsync_path = output.with_suffix(".lipsync.json")
+    lipsync_payload = generate_viseme_cues(voice_path, dialogue_text, lipsync_path)
+    lipsync_count = apply_viseme_cues(storyboard, lipsync_payload) if lipsync_payload else 0
     alignment = transcribe_audio_to_srt(
         voice_path,
         captions_path,
@@ -83,7 +89,7 @@ def produce_video(
     result = {
         "video": str(output),
         "voice": str(voice_path),
-        "sound_effects": str(sfx_path) if sfx_path else None,
+        "sound_effects": str(sfx_path) if sfx_path else None,\n        "lip_sync": {"engine": "rhubarb-phonetic", "cue_count": lipsync_count,\n                     "file": str(lipsync_path) if lipsync_payload else None,\n                     "available": lipsync_payload is not None},
         "captions": str(captions_path),
         "captions_vtt": str(vtt_path),
         "alignment": alignment,
