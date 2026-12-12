@@ -97,13 +97,11 @@ def main() -> None:
         from .voice_script import render_dialogue
         print(render_dialogue(args.script, args.out, args.profiles))
     elif args.command == "voice-audition":
-        from .voice_script import create_audition_scripts, render_dialogue
+        from .voice_script import render_audition_set
         scripts = create_audition_scripts(args.script, args.out, args.profiles)
         print(f"Created {len(scripts)} audition scripts in {args.out}")
         if args.render:
-            for script_path in scripts:
-                output = Path(args.out) / f"{script_path.stem}.mp3"
-                render_dialogue(script_path, output, args.profiles)
+            for output in render_audition_set(args.script, args.out, args.profiles):
                 print(output)
     elif args.command == "qc":
         _write_json(
