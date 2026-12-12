@@ -46,6 +46,35 @@
           "type": "number",
           "minimum": -23,
           "maximum": -12
+        },
+        "caption_style": {
+          "type": "string",
+          "enum": [
+            "classic_box",
+            "clean",
+            "punch",
+            "word_pop",
+            "neon",
+            "comic",
+            "minimal",
+            "terminal"
+          ]
+        },
+        "caption_position": {
+          "type": "string",
+          "enum": [
+            "top",
+            "center",
+            "bottom"
+          ]
+        },
+        "caption_safe_margin": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "caption_max_lines": {
+          "type": "integer",
+          "minimum": 1
         }
       },
       "additionalProperties": true
