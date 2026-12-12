@@ -347,6 +347,7 @@ def package_delivery(project_dir: str | Path, video_path: str | Path, result: di
         "upload_pack.json": root / "upload_pack.json",
         "thumbnail_concept.jpg": root / "thumbnail_concept.jpg",
         "topic_plan.json": root / "topic_plan.json",
+        "story_qa.json": root / "story_qa.json",
     }
     copied: list[Path] = []
     for name, source in candidates.items():

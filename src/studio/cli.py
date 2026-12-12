@@ -110,6 +110,12 @@ def main() -> None:
     sub.add_parser("visual-styles", help="List executable visual presets for topic-generated videos")
     sub.add_parser("studio", help="Launch the optional local web studio interface")
 
+    story_review = sub.add_parser("critique-story", help="Evaluate story structure and coherence with a local LLM")
+    story_review.add_argument("plan", help="Topic plan JSON file")
+    story_review.add_argument("--model", default="llama3.2:3b")
+    story_review.add_argument("--base-url", default="http://127.0.0.1:11434")
+    story_review.add_argument("--no-llm", action="store_true", help="Run deterministic structure checks only")
+
     visual_review = sub.add_parser("critique-video", help="Critique sampled video frames with a local Ollama vision model")
     visual_review.add_argument("video")
     visual_review.add_argument("--output", default="work/visual_critique")
@@ -153,6 +159,8 @@ def main() -> None:
     auto.add_argument("--tts-engine", default="edge", choices=["edge", "pocket-hindi"])
     auto.add_argument("--comfyui-url", help="Optional local ComfyUI API URL (e.g. http://127.0.0.1:8188)")
     auto.add_argument("--comfyui-checkpoint", help="Installed ComfyUI checkpoint name (prefer SD 1.5 for 4GB VRAM)")
+    auto.add_argument("--story-critic-model", default="llama3.2:3b")
+    auto.add_argument("--no-story-critic", action="store_true", help="Skip local LLM story critique")
 
     args = parser.parse_args()
     if args.command == "init":
@@ -207,8 +215,13 @@ def main() -> None:
             args.topic, model=args.llm_model, language=args.language,
             audience=args.audience, tone=args.style, duration=args.duration,
         )
+        from .story_qa import evaluate_story_plan, write_story_report
+        story_qa = evaluate_story_plan(
+            plan, model=args.story_critic_model, use_llm=not args.no_story_critic,
+        )
         assets = build_assets(plan, project_dir, style=args.visual_style,
                               comfyui_url=args.comfyui_url, comfyui_checkpoint=args.comfyui_checkpoint)
+        write_story_report(story_qa, project_dir / "story_qa.json")
         result = produce_video(
             assets["storyboard"], assets["dialogue"], output,
             profiles_path=args.profiles, music_path=args.music, font_path=args.font,
@@ -218,6 +231,7 @@ def main() -> None:
         delivery = package_delivery(project_dir, output, result)
         result.update({"project_dir": str(project_dir), "upload_pack": str(project_dir / "upload_pack.json"),
                        "thumbnail_concept": str(project_dir / "thumbnail_concept.jpg"),
+                       "story_qa": str(project_dir / "story_qa.json"),
                        "project_bundle": delivery["bundle"], "manifest": delivery["manifest"]})
         _write_json(result)
 
@@ -240,6 +254,12 @@ def main() -> None:
     elif args.command == "studio":
         from .webui import launch
         launch()
+    elif args.command == "critique-story":
+        from .story_qa import evaluate_story_plan
+        plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+        _write_json(evaluate_story_plan(
+            plan, model=args.model, base_url=args.base_url, use_llm=not args.no_llm,
+        ))
     elif args.command == "critique-video":
         from .visual_critique import critique_video
         _write_json(critique_video(

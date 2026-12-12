@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from .pipeline import produce_video
+from .story_qa import evaluate_story_plan, write_story_report
 from .style_registry import STYLES
 from .topic import build_assets, generate_plan, package_delivery
 from .voice_script import load_voice_config, render_audition_set
@@ -36,6 +37,8 @@ def prepare_short(
     plan = generate_plan(topic.strip(), duration=int(duration), tone=tone)
     assets = build_assets(plan, project_dir, style=visual_style,
                           comfyui_url=comfyui_url or None, comfyui_checkpoint=comfyui_checkpoint or None)
+    story_qa = evaluate_story_plan(plan)
+    story_qa_path = write_story_report(story_qa, project_dir / "story_qa.json")
     profiles = load_voice_config("config/voice_profiles.json")
     selected = {"narrator": narrator_voice, "character_male": male_voice, "character_female": female_voice}
     for role, voice in selected.items():
@@ -63,11 +66,12 @@ def prepare_short(
         "output": str(root / f"{safe_stem or 'short'}.mp4"),
         "profiles": str(profiles_path),
         "tts_engine": tts_engine,
+        "story_qa": str(story_qa_path),
     }
     preview = json.dumps({
         "title": plan["title"], "hook": plan["hook"],
         "dialogue": plan["segments"], "story_beats": plan.get("beats", []),
-        "visual_style": visual_style,
+        "visual_style": visual_style, "story_quality_review": story_qa,
     }, ensure_ascii=False, indent=2)
     return state, preview, [str(path) for path in auditions]
 
