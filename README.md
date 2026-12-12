@@ -79,6 +79,7 @@ aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 - Pillow/FFmpeg 2D renderer for text, shapes and local image layers with fit, opacity and rotation.
 - Numeric keyframes with linear/ease-in/ease-out/ease-in-out easing.
 - Pivot-based rotation and parent-child transforms for transparent image layers, enabling hierarchical 2D cut-out puppet rigs with manually keyed joints.
+- Optional headless Blender 4.4+ rendering adapter for existing `.blend` scenes (Blender installation required).
 - SRT caption overlays with eight selectable visual themes (`classic_box`, `clean`, `punch`, `word_pop`, `neon`, `comic`, `minimal`, `terminal`) and top/center/bottom safe positioning.
 - Optional Hindi Edge TTS adapter.
 - Optional narration + looped background music mix with voice loudness normalization, automatic music ducking and peak limiting.
@@ -132,3 +133,14 @@ aivs produce examples/storyboard_demo.json examples/dialogue_script.json --out o
 ```
 
 This command renders multi-speaker dialogue, transcribes it into timed SRT cues, renders the storyboard with the selected caption theme and voice/music mix, then writes a technical QC report next to the MP4. It requires Edge TTS network access, FFmpeg and the optional faster-whisper dependency/model. It does not invent a storyboard from a topic prompt; supply a prepared storyboard and dialogue JSON. See the [production roadmap](docs/PRODUCTION_STUDIO_ROADMAP.md).
+
+### Optional Blender render backend
+
+Install Blender 4.4+ separately, then check detection:
+
+```powershell
+aivs blender-check
+aivs blender-render projects/scene.blend --out outputs/scene.mp4 --width 720 --height 1280 --fps 24 --engine BLENDER_EEVEE_NEXT
+```
+
+For a CPU Cycles render, use `--engine CYCLES`. Blender is optional and is not downloaded by pip. This adapter renders an existing `.blend` file; it does not yet generate a Blender scene from a text prompt.
