@@ -33,7 +33,7 @@
               "type": "object",
               "required": ["type"],
               "properties": {
-                "type": {"enum": ["text", "rect", "ellipse", "line"]},
+                "type": {"enum": ["text", "rect", "ellipse", "line", "image"]},
                 "x": {"type": "number"},
                 "y": {"type": "number"},
                 "w": {"type": "number"},
@@ -41,6 +41,9 @@
                 "x2": {"type": "number"},
                 "y2": {"type": "number"},
                 "text": {"type": "string"},
+                "path": {"type": "string"},
+                "fit": {"enum": ["cover", "contain", "stretch"]},
+                "rotation": {"type": "number"},
                 "font_size": {"type": "integer", "minimum": 1},
                 "fill": {"type": "string"},
                 "opacity": {"type": "integer", "minimum": 0, "maximum": 255},
