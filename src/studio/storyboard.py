@@ -100,6 +100,8 @@ def validate_storyboard(data: dict[str, Any]) -> None:
             raise StoryboardError(f"Scene {number} objects must be a list.")
         object_ids: set[str] = set()
         for obj in objects:
+            if not isinstance(obj, dict):
+                continue
             object_id = obj.get("id")
             if object_id is not None:
                 if not isinstance(object_id, str) or not object_id.strip():
@@ -109,6 +111,8 @@ def validate_storyboard(data: dict[str, Any]) -> None:
                 object_ids.add(object_id)
         parent_map: dict[str, str] = {}
         for obj in objects:
+            if not isinstance(obj, dict):
+                continue
             parent_id = obj.get("parent")
             if parent_id is not None:
                 if obj.get("type") != "image" or not isinstance(parent_id, str):
