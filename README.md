@@ -86,7 +86,7 @@ aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 - Project scaffolding, pytest suite, Ruff lint and GitHub Actions CI.
 
 ## Honest capability boundary
-This is a working **starter production toolkit**, not a one-click generative film studio. It does not generate AI images or video. It does not yet support character rigs, advanced compositing, automatic speech recognition/alignment inside the render pipeline, word-level captions, lip-sync, SFX generation, or automatic story generation. Technical QC cannot judge whether motion feels smooth, voice sounds natural, or captions match every spoken word; human review remains mandatory.
+This is a local-first production toolkit with an executable 2D rendering path and an end-to-end voice/caption/render/QC command. It does not yet generate images or video from a topic prompt, and it does not yet include full character skeletons, IK, automatic lip-sync, Blender/Three.js rendering, or AI visual critique. Technical QC checks files and streams; it cannot certify story quality, natural voice acting, rights, factual accuracy or perfect caption sync. Human review remains mandatory. See the [production roadmap](docs/PRODUCTION_STUDIO_ROADMAP.md).
 
 ## Reference set and evidence
 Twelve visual reference analyses and twelve style profiles are included. Audio streams are present in all twelve source files, but the tracks have not yet been listened to; voice/music/SFX profiles remain pending. The first eight references were visually reviewed with eight sampled frames each; references 09–12 with sixteen sampled frames each. This is not exhaustive frame-by-frame review. See [inventory and evidence limits](docs/REFERENCE_INVENTORY.md).
@@ -124,3 +124,11 @@ Choose a caption style in storyboard `settings`:
 ```
 
 Available themes: `classic_box`, `clean`, `punch`, `word_pop`, `neon`, `comic`, `minimal`, and `terminal`. Use `word_pop` with word-level SRT cues; the alignment command groups words into short phrase cues by default. List styles with `aivs caption-styles`.
+
+### One-command production from a prepared storyboard and dialogue
+
+```powershell
+aivs produce examples/storyboard_demo.json examples/dialogue_script.json --out outputs/first-short.mp4 --caption-style punch --language hi --device cpu
+```
+
+This command renders multi-speaker dialogue, transcribes it into timed SRT cues, renders the storyboard with the selected caption theme and voice/music mix, then writes a technical QC report next to the MP4. It requires Edge TTS network access, FFmpeg and the optional faster-whisper dependency/model. It does not invent a storyboard from a topic prompt; supply a prepared storyboard and dialogue JSON. See the [production roadmap](docs/PRODUCTION_STUDIO_ROADMAP.md).
