@@ -154,3 +154,16 @@ def create_audition_scripts(
             )
             paths.append(path)
     return paths
+
+def render_audition_set(
+    source_script: str | Path,
+    output_dir: str | Path,
+    config_path: str | Path = "config/voice_profiles.json",
+) -> list[Path]:
+    """Generate one MP3 per configured speaker/emotion candidate."""
+    scripts = create_audition_scripts(source_script, output_dir, config_path)
+    outputs: list[Path] = []
+    for script_path in scripts:
+        output_path = Path(output_dir) / f"{script_path.stem}.mp3"
+        outputs.append(render_dialogue(script_path, output_path, config_path))
+    return outputs
