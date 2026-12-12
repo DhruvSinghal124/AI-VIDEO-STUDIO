@@ -94,6 +94,19 @@ def validate_storyboard(data: dict[str, Any]) -> None:
                     raise StoryboardError(f"{label} image objects require a non-empty path.")
                 if obj.get("fit", "cover") not in {"cover", "contain", "stretch"}:
                     raise StoryboardError(f"{label} image fit must be cover, contain, or stretch.")
+            if "pivot" in obj:
+                pivot = obj["pivot"]
+                if (
+                    not isinstance(pivot, list)
+                    or len(pivot) != 2
+                    or any(
+                        isinstance(value, bool)
+                        or not isinstance(value, (int, float))
+                        or not math.isfinite(float(value))
+                        for value in pivot
+                    )
+                ):
+                    raise StoryboardError(f"{label} pivot must be two finite numbers.")
             if kind == "text" and not isinstance(obj.get("text", ""), str):
                 raise StoryboardError(f"{label} text property must be a string.")
 
