@@ -107,6 +107,7 @@ def main() -> None:
 
     sub.add_parser("caption-styles", help="List available caption visual themes")
     sub.add_parser("visual-styles", help="List executable visual presets for topic-generated videos")
+    sub.add_parser("studio", help="Launch the optional local web studio interface")
 
     qc = sub.add_parser("qc", help="Run technical QC on a rendered video")
     qc.add_argument("video")
@@ -212,6 +213,9 @@ def main() -> None:
     elif args.command == "visual-styles":
         from .style_registry import STYLES
         _write_json(STYLES)
+    elif args.command == "studio":
+        from .webui import launch
+        launch()
     elif args.command == "qc":
         _write_json(
             quality_report(args.video, args.width, args.height, args.fps, args.require_audio),
