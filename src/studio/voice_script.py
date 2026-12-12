@@ -1,9 +1,8 @@
 """Voice-first dialogue rendering with per-speaker and per-line prosody presets.
 
-This initial adapter uses Edge TTS (network required). Emotion presets adjust rate/pitch;
-they do not guarantee expressive acting. Human audition remains mandatory.
+The current adapter uses network-connected Edge TTS. Emotion labels select rate/pitch
+presets; they are not true emotion-conditioned acting. Human audition remains required.
 """
-
 from __future__ import annotations
 
 import asyncio
@@ -22,18 +21,26 @@ def load_voice_config(path: str | Path) -> dict[str, Any]:
         raise ValueError("Voice config must define a non-empty 'speakers' object.")
     if not isinstance(config.get("emotions"), dict) or not config["emotions"]:
         raise ValueError("Voice config must define a non-empty 'emotions' object.")
+    for name, speaker in config["speakers"].items():
+        if not isinstance(speaker, dict) or not str(speaker.get("voice", "")).strip():
+            raise ValueError(f"Speaker {name!r} must define a non-empty voice.")
+    for name, emotion in config["emotions"].items():
+        if not isinstance(emotion, dict) or "rate" not in emotion or "pitch" not in emotion:
+            raise ValueError(f"Emotion {name!r} must define rate and pitch.")
     return config
 
 
 def validate_dialogue(data: dict[str, Any], config: dict[str, Any]) -> None:
+    if not isinstance(data, dict):
+        raise TypeError("Dialogue script root must be an object.")
     segments = data.get("segments")
     if not isinstance(segments, list) or not segments:
         raise ValueError("Dialogue script must contain a non-empty 'segments' list.")
     for index, segment in enumerate(segments, start=1):
         if not isinstance(segment, dict):
             raise TypeError(f"Segment {index} must be an object.")
-        if not str(segment.get("text", "")).strip():
-            raise ValueError(f"Segment {index} has empty text.")
+        if not isinstance(segment.get("text"), str) or not segment["text"].strip():
+            raise ValueError(f"Segment {index} has empty or invalid text.")
         speaker = segment.get("speaker", "narrator")
         emotion = segment.get("emotion", "neutral")
         if speaker not in config["speakers"]:
@@ -41,7 +48,7 @@ def validate_dialogue(data: dict[str, Any], config: dict[str, Any]) -> None:
         if emotion not in config["emotions"]:
             raise ValueError(f"Segment {index} uses unknown emotion: {emotion}")
         pause = segment.get("pause_after_ms", 0)
-        if not isinstance(pause, int) or pause < 0 or pause > 5000:
+        if isinstance(pause, bool) or not isinstance(pause, int) or not 0 <= pause <= 5000:
             raise ValueError(f"Segment {index} pause_after_ms must be 0–5000.")
 
 
@@ -73,11 +80,7 @@ def render_dialogue(
             emotion = config["emotions"][segment.get("emotion", "neutral")]
             part = parts_dir / f"speech_{index:03d}.mp3"
             await _synthesize_segment(
-                segment["text"],
-                speaker["voice"],
-                emotion["rate"],
-                emotion["pitch"],
-                part,
+                segment["text"], speaker["voice"], emotion["rate"], emotion["pitch"], part
             )
             rendered.append(part)
             pause_ms = segment.get("pause_after_ms", 0)
@@ -89,7 +92,14 @@ def render_dialogue(
                     "-t", f"{pause_ms / 1000:.3f}", "-codec:a", "libmp3lame",
                     "-q:a", "7", str(silence),
                 ]
-                process = await asyncio.create_subprocess_exec(\n                    *command, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE\n                )\n                _, stderr = await process.communicate()\n                if process.returncode:\n                    raise RuntimeError(stderr.decode("utf-8", errors="replace"))
+                process = await asyncio.create_subprocess_exec(
+                    *command,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                )
+                _, stderr = await process.communicate()
+                if process.returncode:
+                    raise RuntimeError(stderr.decode("utf-8", errors="replace"))
                 rendered.append(silence)
         return rendered
 
@@ -98,7 +108,7 @@ def render_dialogue(
         parts = asyncio.run(generate(work))
         concat = work / "concat.txt"
         concat.write_text(
-            "".join(f"file '{part.as_posix()}'\n" for part in parts),
+            "".join(f"file '{part.as_posix()}'\\n" for part in parts),
             encoding="utf-8",
         )
         command = [
@@ -106,7 +116,9 @@ def render_dialogue(
             "-f", "concat", "-safe", "0", "-i", str(concat),
             "-codec:a", "libmp3lame", "-q:a", "2", str(output),
         ]
-        subprocess.run(command, check=True, capture_output=True)
+        result = subprocess.run(command, check=False, capture_output=True, text=True)
+        if result.returncode:
+            raise RuntimeError(result.stderr.strip() or "FFmpeg dialogue concatenation failed")
     return output
 
 
@@ -115,26 +127,30 @@ def create_audition_scripts(
     output_dir: str | Path,
     config_path: str | Path = "config/voice_profiles.json",
 ) -> list[Path]:
-    """Create one-line-per-emotion audition scripts for listening comparisons."""
+    """Create one-line-per-emotion audition scripts for every configured speaker."""
     source = json.loads(Path(source_script).read_text(encoding="utf-8"))
     config = load_voice_config(config_path)
+    validate_dialogue(source, config)
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
     first = source["segments"][0]
-    speaker = first.get("speaker", "narrator")
-    paths = []
-    for emotion in config["emotions"]:
-        candidate = {
-            "title": f"Audition — {emotion}",
-            "language": source.get("language", "hi-IN"),
-            "segments": [{
-                "speaker": speaker,
-                "emotion": emotion,
-                "text": first["text"],
-                "pause_after_ms": 0,
-            }],
-        }
-        path = output / f"audition_{emotion}.json"
-        path.write_text(json.dumps(candidate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        paths.append(path)
+    paths: list[Path] = []
+    for speaker_name in config["speakers"]:
+        for emotion in config["emotions"]:
+            candidate = {
+                "title": f"Audition — {speaker_name} — {emotion}",
+                "language": source.get("language", config.get("language", "hi-IN")),
+                "segments": [{
+                    "speaker": speaker_name,
+                    "emotion": emotion,
+                    "text": first["text"],
+                    "pause_after_ms": 0,
+                }],
+            }
+            path = output / f"audition_{speaker_name}_{emotion}.json"
+            path.write_text(
+                json.dumps(candidate, ensure_ascii=False, indent=2) + "\\n",
+                encoding="utf-8",
+            )
+            paths.append(path)
     return paths
