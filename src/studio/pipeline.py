@@ -27,6 +27,7 @@ def produce_video(
     device: str = "cpu",
     caption_style: str | None = None,
     sound_effects: bool = True,
+    tts_engine: str = "edge",
 ) -> dict[str, Any]:
     """Generate dialogue audio, align captions, render MP4 and write a technical QC report."""
     output = Path(output_path)
@@ -47,7 +48,13 @@ def produce_video(
     vtt_path = output.with_suffix(".vtt")
     report_path = output.with_suffix(".qc.json")
 
-    render_dialogue(dialogue_path, voice_path, profiles_path)
+    if tts_engine == "edge":
+        render_dialogue(dialogue_path, voice_path, profiles_path)
+    elif tts_engine == "pocket-hindi":
+        from .pocket_voice import render_pocket_dialogue
+        render_pocket_dialogue(dialogue_path, voice_path, profiles_path)
+    else:
+        raise ValueError("tts_engine must be 'edge' or 'pocket-hindi'.")
     dialogue = json.loads(Path(dialogue_path).read_text(encoding="utf-8"))
     dialogue_text = " ".join(str(segment.get("text", "")) for segment in dialogue.get("segments", []))
     from .lipsync import apply_viseme_cues, generate_viseme_cues
