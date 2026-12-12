@@ -18,8 +18,8 @@ No model is declared the winner before a controlled listening test.
 
 | Candidate | What its public model card documents | Main caution |
 |---|---|---|
-| Maya 2 Native | Apache-2.0; Hindi plus 10 other Indian languages and English; 20 built-in voices; zero-shot cloning; streaming | Verify actual local inference requirements and quality on the user's hardware; do not assume it fits 4 GB VRAM |
-| Pocket TTS Hindi | 109.5M parameters, 219 MB BF16 weights, CPU streaming, Hindi and prompt-based cloning | v0.1 research release; test naturalness, Hinglish and prosody before production |
+| Maya 2 Native | Apache-2.0 weights/inference code; Hindi plus 10 other Indian languages and English; 20 built-in voices; zero-shot cloning; streaming | About 5 GB model files; reference engine targets Linux/Python 3.10–3.12/CUDA 12.8; not a default fit for 4 GB VRAM; upstream Mimi is CC-BY-4.0 |
+| Pocket TTS Hindi | 109.5M parameters, 219 MB BF16 weights, CPU streaming, Hindi and prompt-based cloning | CC-BY-4.0; v0.1 research release; punctuation limitations; test naturalness, Hinglish and prosody before production |
 | Jugnu Pocket TTS | Hindi/English/Hinglish, few-second reference voice prompting | Research preview; its own card says no human listening study |
 | Edge TTS hi-IN voices | Easy internet-connected baseline | Not a local open-weight model; availability/terms can change; do not treat as final voice by default |
 
