@@ -174,3 +174,21 @@ aivs blender-render projects/scene.blend --out outputs/scene.mp4 --width 720 --h
 ```
 
 For a CPU Cycles render, use `--engine CYCLES`. Blender is optional and is not downloaded by pip. This adapter renders an existing `.blend` file; it does not yet generate a Blender scene from a text prompt.
+
+
+### Local Hindi neural voice option
+
+The default Edge TTS adapter is network-based. For a CPU-first local Hindi neural option,
+install the optional Pocket backend:
+
+```powershell
+pip install -e ".[pocket,audio]"
+aivs auto "एक रहस्यमयी कहानी" --out outputs/story.mp4 --tts-engine pocket-hindi
+```
+
+This uses the community Hindi Pocket TTS checkpoint (CC-BY-4.0) and its published Hindi
+reference voice. It is an early checkpoint: Hindi intelligibility is reported, but
+code-mixed English and named entities can be uneven. Listen to the audition before use.
+To use a different voice, add a per-role `pocket_voice` path to
+`config/voice_profiles.json`; only use recordings you own or have explicit permission
+to use. The model is CPU-based and downloads its weights/config on first run.
