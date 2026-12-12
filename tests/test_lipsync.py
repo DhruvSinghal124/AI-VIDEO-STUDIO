@@ -27,7 +27,7 @@ def test_apply_viseme_cues_maps_absolute_timing_to_scene_local_keyframes():
 
 
 def test_rhubarb_output_is_normalized(monkeypatch, tmp_path):
-    import studio.lipsync as lipsync
+    from studio import lipsync
 
     audio = tmp_path / "voice.wav"
     audio.write_bytes(b"wav")
