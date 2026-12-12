@@ -97,7 +97,7 @@ def main() -> None:
         from .voice_script import render_dialogue
         print(render_dialogue(args.script, args.out, args.profiles))
     elif args.command == "voice-audition":
-        from .voice_script import render_audition_set
+        from .voice_script import create_audition_scripts, render_audition_set
         scripts = create_audition_scripts(args.script, args.out, args.profiles)
         print(f"Created {len(scripts)} audition scripts in {args.out}")
         if args.render:
