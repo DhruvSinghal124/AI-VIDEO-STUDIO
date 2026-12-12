@@ -174,8 +174,8 @@ def main() -> None:
             caption_style=args.caption_style,
         ))
     elif args.command == "auto":
-        from .topic import build_assets, generate_plan
         from .pipeline import produce_video
+        from .topic import build_assets, generate_plan
         output = Path(args.out)
         project_dir = output.parent / f"{output.stem}_project"
         plan = generate_plan(
