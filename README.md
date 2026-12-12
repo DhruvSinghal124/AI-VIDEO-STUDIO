@@ -54,12 +54,12 @@ With narration, captions and optional background music:
 ```powershell
 aivs voice "नमस्ते, आज हम एक छोटी कहानी सुनेंगे।" --out outputs/narration.mp3 --voice hi-IN-SwaraNeural 
 aivs voice-script examples/dialogue_script.json --out outputs/dialogue.mp3 
-aivs voice-audition examples/dialogue_script.json --out work/voice-auditions
+aivs voice-audition examples/dialogue_script.json --out work/voice-auditions --render
 aivs render projects/courage/source/storyboard.json --out outputs/courage.mp4 --audio outputs/narration.mp3 --captions projects/courage/captions/narration.srt --music assets/original_music.mp3
 aivs qc outputs/courage.mp4 --width 1080 --height 1920 --fps 30 --require-audio
 ```
 
-The optional Edge TTS adapter needs network access and may change availability/terms. Always listen to the resulting voice; a generated file is not automatically natural or upload-ready.
+`voice-audition` creates audition JSON files by default; add `--render` to synthesize one MP3 for each configured speaker/emotion combination. This requires the optional Edge TTS dependency and network access. Voice IDs must be checked by an actual audition; rate/pitch presets are not true emotion acting. Always listen to the resulting voice; a generated file is not automatically natural or upload-ready.
 
 ## Implemented
 - FFprobe media metadata inspection and FFmpeg contact sheets.
