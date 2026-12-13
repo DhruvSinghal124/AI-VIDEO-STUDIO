@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -48,6 +49,19 @@ def build_timeline(lines: list[dict], voice: str | None, timings: str | None) ->
     return timed
 
 
+def speech_intervals(path: str) -> list[tuple[float, float]]:
+    """Return the spoken stretches of an audio file (everything that is not a pause)."""
+    log = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", path, "-af", "silencedetect=noise=-38dB:d=0.3",
+         "-f", "null", "-"],
+        capture_output=True, text=True, check=True,
+    ).stderr
+    starts = [float(v) for v in re.findall(r"silence_start: (-?[\d.]+)", log)]
+    ends = [float(v) for v in re.findall(r"silence_end: ([\d.]+)", log)]
+    edges = [0.0, *[v for pair in zip(starts, ends) for v in pair], probe_duration(path)]
+    return [(a, b) for a, b in zip(edges[::2], edges[1::2]) if b - a > 0.05]
+
+
 def mix_command(music: Path, voice: str | None) -> tuple[list[str], str]:
     if not voice:
         return ["-i", str(music)], "[1:a]loudnorm=I=-14:TP=-1.5[a]"
@@ -55,7 +69,7 @@ def mix_command(music: Path, voice: str | None) -> tuple[list[str], str]:
         ["-i", voice, "-i", str(music)],
         "[1:a]loudnorm=I=-14:TP=-1.5,apad,asplit=2[v][key];"
         "[2:a]volume=0.4[m];[m][key]sidechaincompress=threshold=0.03:ratio=6[duck];"
-        "[v][duck]amix=inputs=2:duration=shortest:normalize=0,alimiter=limit=0.95[a]",
+        "[v][duck]amix=inputs=2:duration=shortest:normalize=0,loudnorm=I=-14:TP=-1.5[a]",
     )
 
 
@@ -104,6 +118,11 @@ def main() -> None:
                             args.tts, args.voice)
             Path(args.timings).write_text(json.dumps(pairs), encoding="utf-8")
         lines = build_timeline(scene_lines, args.voice, args.timings)
+        if args.voice:
+            spoken = speech_intervals(args.voice)
+            for line in lines:
+                line["talk"] = [[max(a, line["start"]), min(b, line["end"])] for a, b in spoken
+                                if min(b, line["end"]) - max(a, line["start"]) > 0.05]
         page.evaluate("lines => { SCENE.lines = lines; }", lines)
         duration = lines[-1]["end"]
         if args.voice:

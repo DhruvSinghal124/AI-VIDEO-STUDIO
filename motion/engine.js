@@ -111,12 +111,22 @@ function captions(ctx, t, lines) {
   if (line.hook) return hook(ctx, t, line);
   const words = line.text.split(' ');
   const total = words.reduce((n, w) => n + w.length + 2, 0);
-  const speaking = (line.end - line.start) * 0.8;
-  let clock = line.start;
+  // Spread words over the spoken stretches only, so highlighting waits through pauses.
+  const talk = line.talk && line.talk.length
+    ? line.talk : [[line.start, line.start + (line.end - line.start) * 0.8]];
+  const speaking = talk.reduce((n, [a, b]) => n + b - a, 0);
+  const at = (spoken, atStart) => {
+    for (const [a, b] of talk) {
+      if (spoken < b - a - 1e-6 || (!atStart && spoken <= b - a + 1e-6)) return a + spoken;
+      spoken -= b - a;
+    }
+    return talk[talk.length - 1][1];
+  };
+  let used = 0;
   const timed = words.map(w => {
-    const start = clock;
-    clock += speaking * (w.length + 2) / total;
-    return { w, start, end: clock };
+    const start = at(used, true);
+    used += speaking * (w.length + 2) / total;
+    return { w, start, end: at(used, false) };
   });
   const size = line.big ? 82 : 64;
   ctx.save();

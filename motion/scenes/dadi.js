@@ -133,6 +133,9 @@ function shelf(ctx, x, y) {
   });
 }
 
+// With narration, the mouth follows the spoken stretches; without it, a fixed window.
+const talking = (line, t, fallback) => line.talk ? line.talk.some(([a, b]) => t >= a && t < b) : fallback;
+
 const SETS = {
   kitchen(ctx, t, u) {
     wall(ctx, '#3A2440', '#8A4A3C', '#5C332C');
@@ -217,7 +220,7 @@ const SETS = {
       const r = rng(i * 77 + 3);
       blob(ctx, r() * 1100 + wave(t, 0.6, i) * 30, 400 + ((r() * 1500 - t * (20 + r() * 30)) % 1500 + 1500) % 1500, 5, 5, 'rgba(255,225,170,0.6)');
     }
-    character(ctx, 'dadi', 540, 1270, 2.25, t, { mood: u < 3.1 && wave(t, 11) > 0 ? 'open' : 'smile' });
+    character(ctx, 'dadi', 540, 1270, 2.25, t, { mood: talking(SCENE.lines[6], t, u < 3.1) && wave(t, 11) > 0 ? 'open' : 'smile' });
   },
   today(ctx, t, u) {
     const later = SCENE.lines[8].start;
