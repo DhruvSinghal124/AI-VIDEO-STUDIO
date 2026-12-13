@@ -17,6 +17,18 @@ word-by-word Hindi captions. It runs separately from the `aivs` storyboard rende
 captions are spread over the voice by estimate, so check sync. Word highlighting
 inside a line is always estimated from word length.
 
+## Free offline voice
+
+Download and extract
+[kokoro-multi-lang-v1_0](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2)
+(Apache-2.0), then:
+
+    python motion/render.py dadi --tts hm_psi --tts-model path/to/kokoro-multi-lang-v1_0 --out outputs/dadi.mp4
+
+Captions then follow each generated line. Listen before posting.
+Known limit: this free voice mispronounces some Hindi aspirated sounds (for example घर, थी).
+For a more natural voice, generate audio elsewhere and pass it with `--voice`.
+
 ## New video
 
 Copy `scenes/chawl.js`, change `SCENE.lines` (text, duration, camera framing) and

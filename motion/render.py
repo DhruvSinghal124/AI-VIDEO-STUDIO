@@ -65,7 +65,11 @@ def main() -> None:
     parser.add_argument("--out", required=True)
     parser.add_argument("--voice", help="Narration audio file")
     parser.add_argument("--timings", help="JSON list of [start, end] per caption line")
+    parser.add_argument("--tts", help="Offline voice: hm_omega, hm_psi, hf_alpha or hf_beta")
+    parser.add_argument("--tts-model", help="Extracted kokoro-multi-lang-v1_0 folder")
     args = parser.parse_args()
+    if args.tts and (args.voice or args.timings or not args.tts_model):
+        parser.error("--tts needs --tts-model and cannot be combined with --voice/--timings")
 
     font_css = "".join(
         "@font-face{font-family:Story;src:url(data:font/woff2;base64,"
@@ -90,7 +94,16 @@ def main() -> None:
         page.evaluate("document.fonts.load('64px Story', 'कैसे हो a')")
         if errors:
             raise RuntimeError("\n".join(errors))
-        lines = build_timeline(page.evaluate("SCENE.lines"), args.voice, args.timings)
+        scene_lines = page.evaluate("SCENE.lines")
+        if args.tts:
+            from tts import narrate
+
+            args.voice = str(Path(temp) / "voice.wav")
+            args.timings = str(Path(temp) / "timings.json")
+            pairs = narrate([line["text"] for line in scene_lines], args.tts_model,
+                            args.tts, args.voice)
+            Path(args.timings).write_text(json.dumps(pairs), encoding="utf-8")
+        lines = build_timeline(scene_lines, args.voice, args.timings)
         page.evaluate("lines => { SCENE.lines = lines; }", lines)
         duration = lines[-1]["end"]
         if args.voice:

@@ -1,3 +1,6 @@
 # Also needs FFmpeg on PATH, and once: python -m playwright install chromium
 playwright>=1.45
 numpy>=1.24
+# Offline voice (--tts)
+sherpa-onnx>=1.12
+soundfile>=0.12
