@@ -62,13 +62,13 @@ def speech_intervals(path: str) -> list[tuple[float, float]]:
     return [(a, b) for a, b in zip(edges[::2], edges[1::2]) if b - a > 0.05]
 
 
-def mix_command(music: Path, voice: str | None) -> tuple[list[str], str]:
+def mix_command(music: Path, voice: str | None, bed: float = 0.4) -> tuple[list[str], str]:
     if not voice:
         return ["-i", str(music)], "[1:a]loudnorm=I=-14:TP=-1.5[a]"
     return (
         ["-i", voice, "-i", str(music)],
         "[1:a]loudnorm=I=-14:TP=-1.5,apad,asplit=2[v][key];"
-        "[2:a]volume=0.4[m];[m][key]sidechaincompress=threshold=0.03:ratio=6[duck];"
+        f"[2:a]volume={bed}[m];[m][key]sidechaincompress=threshold=0.03:ratio=6[duck];"
         "[v][duck]amix=inputs=2:duration=shortest:normalize=0,loudnorm=I=-14:TP=-1.5[a]",
     )
 
@@ -114,8 +114,10 @@ def main() -> None:
 
             args.voice = str(Path(temp) / "voice.wav")
             args.timings = str(Path(temp) / "timings.json")
+            horror = page.evaluate("SCENE.mood === 'horror'")
             pairs = narrate([line["text"] for line in scene_lines], args.tts_model,
-                            args.tts, args.voice)
+                            args.tts, args.voice, options=scene_lines,
+                            **({"speed": 1.22, "pause": 0.14} if horror else {}))
             Path(args.timings).write_text(json.dumps(pairs), encoding="utf-8")
         lines = build_timeline(scene_lines, args.voice, args.timings)
         if args.voice:
@@ -129,8 +131,14 @@ def main() -> None:
             duration = max(duration, probe_duration(args.voice) + 0.8)
 
         music = Path(temp) / "music.wav"
-        write_music(music, duration, [line["start"] for line in lines])
-        inputs, graph = mix_command(music, args.voice)
+        if page.evaluate("SCENE.mood === 'horror'"):
+            from horror_audio import write_bed
+
+            write_bed(music, lines, duration)
+            inputs, graph = mix_command(music, args.voice, bed=0.85)
+        else:
+            write_music(music, duration, [line["start"] for line in lines])
+            inputs, graph = mix_command(music, args.voice)
         encoder = subprocess.Popen(
             ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
              "-f", "image2pipe", "-framerate", str(FPS), "-i", "-", *inputs,
