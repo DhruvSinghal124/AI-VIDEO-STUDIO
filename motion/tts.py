@@ -33,7 +33,7 @@ def narrate(texts: list[str], model_dir: str, voice: str, out: str | Path, speed
     for i, text in enumerate(texts):
         extra = options[i] if options else {}
         if text:
-            speech, rate = engine.create(text, voice=extra.get("voice", voice), speed=speed,
+            speech, rate = engine.create(extra.get("say", text), voice=extra.get("voice", voice), speed=speed,
                                          lang="hi")
             if not len(speech):
                 raise RuntimeError(f"No speech generated for: {text}")

@@ -117,7 +117,8 @@ def main() -> None:
             horror = page.evaluate("SCENE.mood === 'horror'")
             pairs = narrate([line["text"] for line in scene_lines], args.tts_model,
                             args.tts, args.voice, options=scene_lines,
-                            **({"speed": 1.22, "pause": 0.14} if horror else {}))
+                            **({"speed": 1.22, "pause": 0.14} if horror else {}),
+                            **(page.evaluate("SCENE.tts || {}")))
             Path(args.timings).write_text(json.dumps(pairs), encoding="utf-8")
         lines = build_timeline(scene_lines, args.voice, args.timings)
         if args.voice:
@@ -131,7 +132,12 @@ def main() -> None:
             duration = max(duration, probe_duration(args.voice) + 0.8)
 
         music = Path(temp) / "music.wav"
-        if page.evaluate("SCENE.mood === 'horror'"):
+        if page.evaluate("SCENE.mood === 'sports'"):
+            from sports_audio import write_bed
+
+            write_bed(music, lines, duration)
+            inputs, graph = mix_command(music, args.voice, bed=0.6)
+        elif page.evaluate("SCENE.mood === 'horror'"):
             from horror_audio import write_bed
 
             write_bed(music, lines, duration)
@@ -159,6 +165,7 @@ def main() -> None:
         if encoder.wait():
             raise RuntimeError("FFmpeg encoding failed.")
         browser.close()
+    Path(f"{out}.timings.json").write_text(json.dumps(lines, ensure_ascii=False), encoding="utf-8")
     print(f"Wrote {out} ({duration:.1f}s)")
 
 
