@@ -46,3 +46,6 @@ secrets/
 Thumbs.db
 .vscode/
 .idea/
+
+# Motion engine side files
+*.timings.json

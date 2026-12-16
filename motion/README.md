@@ -29,14 +29,36 @@ Captions then follow each generated line. Listen before posting.
 Known limit: this free voice mispronounces some Hindi aspirated sounds (for example घर, थी).
 For a more natural voice, generate audio elsewhere and pass it with `--voice`.
 
+## Scenes
+
+| Scene | What it is | Notes |
+|---|---|---|
+| `chawl` | Paper-cut sample | Smoke test |
+| `dadi` | Family story, paper-cut puppets | Published as a test; see below |
+| `shamshan` | Horror short, silhouettes, per-line voices, synthesized horror bed | `horror_audio.py` |
+| `cricket` | News story told with graphics only | `sports_audio.py`; no real match footage |
+| `vivah` | Draft: Vivah Panchami | Framing fixes not yet verified by a render |
+
+Each scene sets `SCENE.mood` (`horror`, `sports`, or none) to choose its sound bed, and a line can carry
+`say` (spoken text, if different from the caption), `voice`, `fx: 'phone'`, `pause`, and `sfx` cues.
+
+## Your own footage
+
+`render.py` writes `<out>.timings.json`. Lines tagged `clip: 'name'` mark where footage belongs:
+
+    python motion/add_clips.py outputs/video.mp4 my_clips --out outputs/video-with-clips.mp4
+
+Put `name.mp4` files in `my_clips`. Missing ones keep the graphic. Only use footage you may publish.
+
 ## New video
 
-Copy `scenes/chawl.js`, change `SCENE.lines` (text, duration, camera framing) and
-draw your own art in `SCENE.draw`. `engine.js` has the shared helpers.
+Copy a scene from `scenes/`, change `SCENE.lines` and draw your own art in `SCENE.draw`.
+`engine.js` has the shared helpers.
 
 ## Limits
 
-- One scene so far. It has no narration until you pass `--voice`; music is synthesized.
-- Each new style needs its own scene file; there is no topic-to-video for this engine yet.
+- No topic-to-video for this engine yet; every style needs its own scene file.
+- Output is graphics and silhouettes, not photoreal footage.
+- Voice, captions and sync must be checked by listening before posting.
 
 Font: Tiro Devanagari Hindi (SIL Open Font License, see `fonts/OFL-LICENSE.txt`).
